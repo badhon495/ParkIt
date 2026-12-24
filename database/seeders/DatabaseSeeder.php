@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
         }
         DB::table('users')->updateOrInsert(
             ['email' => $email],
-            ['name' => 'Admin', 'type' => 'admin', 'password' => Hash::make($password)]
+            ['name' => 'Admin', 'type' => 'admin', 'password' => Hash::make($password), 'email_verified_at' => now()]
         );
     }
 }

@@ -4,7 +4,7 @@
     @php
         $online = \App\Support\SslCommerz::enabled();
         $expired = \App\Support\Booking::expired($booking);
-        $notice = $booking->trxn || $booking->refund_ref ? null : request('payment');
+        $notice = $booking->trxn || $booking->refund_ref || $booking->cancelled_at ? null : request('payment');
     @endphp
     <div class="wrap narrow page">
         @if ($notice === 'checking')
@@ -16,6 +16,8 @@
         <h1>
             @if ($booking->trxn)
                 Booking confirmed
+            @elseif ($booking->cancelled_at)
+                Booking cancelled
             @elseif ($booking->refund_ref)
                 We owe you a refund
             @else
@@ -23,7 +25,13 @@
             @endif
         </h1>
         <p style="margin-block: 1rem 2rem">
-            @if ($booking->refund_ref)
+            @if ($booking->cancelled_at)
+                @if ($booking->refund_ref)
+                    We will refund your payment in full. To ask about it, call <a href="tel:{{ config('parkit.support_phone') }}">{{ config('parkit.support_phone') }}</a> and give this reference: <strong>{{ $booking->refund_ref }}</strong>
+                @else
+                    Your refund has been sent. Reference <strong>{{ $booking->refunded_ref }}</strong>
+                @endif
+            @elseif ($booking->refund_ref)
                 {{ $booking->trxn ? 'You paid twice for this booking.' : 'Your payment arrived after the hold ended, when these hours were no longer free.' }}
                 Call <a href="tel:{{ config('parkit.support_phone') }}">{{ config('parkit.support_phone') }}</a> and give this reference: <strong>{{ $booking->refund_ref }}</strong>
             @elseif ($booking->trxn)
@@ -60,7 +68,7 @@
                 <button class="button">Pay ৳{{ $booking->total_cost + 0 }}</button>
                 <p class="hint">You will pay on SSLCommerz.@if (config('services.sslcommerz.sandbox')) This is a test checkout: no real money moves.@endif</p>
             </form>
-        @elseif (! $online)
+        @elseif (! $online && ! $booking->cancelled_at)
             <form class="form" method="POST" action="{{ route('order-confirmation', $booking->booking_id) }}">
                 @csrf
                 <x-field name="trxn" label="Transaction ID" :value="$booking->trxn" maxlength="100" autocomplete="off" required />
@@ -68,6 +76,13 @@
             </form>
         @else
             <a class="button" href="/previous-parking">See your bookings</a>
+        @endif
+        @if (\App\Support\Booking::cancellable($booking))
+            <form method="POST" action="{{ route('booking.cancel', $booking->booking_id) }}" style="margin-top: 2rem" data-confirm="Cancel this booking? You get a full refund, and other drivers can book these hours at once.">
+                @csrf
+                <button class="button is-danger">Cancel booking</button>
+                <p class="hint">You get a full refund if you cancel before the booking starts.</p>
+            </form>
         @endif
         @if (! $booking->trxn && ! $booking->refund_ref && ! $expired)
             <form method="POST" action="{{ route('booking.release', $booking->booking_id) }}" style="margin-top: 2rem" data-confirm="Give up these hours? Other drivers can book them at once.">

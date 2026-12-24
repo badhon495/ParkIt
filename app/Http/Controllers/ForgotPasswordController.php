@@ -37,7 +37,10 @@ class ForgotPasswordController extends Controller
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $status = Password::reset($data, fn ($user, $password) => $user->forceFill(['password' => $password])->save());
+        $status = Password::reset($data, fn ($user, $password) => $user->forceFill([
+            'password' => $password,
+            'email_verified_at' => $user->email_verified_at ?? now(), // The link reached them, so the address is theirs.
+        ])->save());
 
         if ($status !== Password::PASSWORD_RESET) {
             return back()->withInput($request->only('email'))

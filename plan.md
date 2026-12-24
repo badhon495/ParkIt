@@ -218,3 +218,11 @@ Every feature was checked again. Each bug below failed a test before it was fixe
 - An admin could turn an owner with garages into a driver. Drivers could still book those garages, but the owner could no longer open them.
 - Rent went up to ৳99,999 an hour, and SSLCommerz refuses totals over ৳500,000. The highest rent is now ৳20,000.
 - On a phone-sized Chrome window, the booking calendar opened only from its small icon. It now opens from anywhere in the field.
+
+## Approval, email confirmation and refunds (24 December 2026)
+
+- **New garages** stay hidden until an admin opens them from the garage list, checks the documents and approves them. Existing garages count as approved. An approved garage stays approved when its owner edits it.
+- **Email confirmation:** a new account, or one with a changed email, must open an emailed link before it can book or list. It applies only when `MAIL_MAILER` is something other than `log`. Existing accounts count as confirmed.
+- **Cancelling a paid booking** gives a full refund until the first hour starts. The hours are free at once, and admins see "Refund due". Sending the money through SSLCommerz is still done by hand.
+
+This settles points 1, 2 and 4 of the open list in the sixth pass.

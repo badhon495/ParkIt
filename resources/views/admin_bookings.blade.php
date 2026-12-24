@@ -25,7 +25,7 @@
                                 <td data-label="Total" class="number">৳{{ number_format($booking->total_cost, 2) }}</td>
                                 <td data-label="Transaction ID">@if ($booking->refund_ref)<strong>Refund due: {{ $booking->refund_ref }}</strong><br>@endif
                                     @if ($booking->risky)<strong>High risk, check it</strong><br>@endif
-                                    {{ $booking->trxn ?: (\App\Support\Booking::expired($booking) ? 'Not paid, hold ended' : 'Not paid yet') }}</td>
+                                    {{ $booking->trxn ?: ($booking->cancelled_at ? 'Cancelled by the driver' : (\App\Support\Booking::expired($booking) ? 'Not paid, hold ended' : 'Not paid yet')) }}</td>
                                 <td><a href="{{ route('admin.bookings.form', $booking->booking_id) }}">Edit<span class="sr-only"> booking {{ $booking->booking_id }}</span></a></td>
                             </tr>
                         @endforeach

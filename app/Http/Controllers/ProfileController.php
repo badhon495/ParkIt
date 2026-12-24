@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\RequireAccount;
+use App\Models\User;
 use App\Support\Booking;
 use App\Support\Contact;
 use Illuminate\Http\Request;
@@ -31,8 +32,19 @@ class ProfileController extends Controller
             $data['password'] = Hash::make($request->new_password);
         }
 
+        $newEmail = $data['email'] !== DB::table('users')->where('id', $userId)->value('email');
+        if ($newEmail) {
+            $data['email_verified_at'] = null;
+        }
         DB::table('users')->where('id', $userId)->update([...$data, 'updated_at' => now()]);
-        RequireAccount::remember(DB::table('users')->find($userId)); // Keeps this device signed in after a new password.
+        $user = DB::table('users')->find($userId);
+        RequireAccount::remember($user); // Keeps this device signed in after a new password.
+
+        if ($newEmail && User::mustConfirm($user)) {
+            User::sendConfirmation($userId);
+
+            return redirect('/verify-email')->with('success', 'Profile saved.');
+        }
 
         return redirect('/profile/edit')->with('success', 'Profile saved.');
     }

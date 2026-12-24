@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,11 @@ class RequireAccount
         }
 
         self::remember($user);
+
+        // They can still correct a mistyped address, or delete the account.
+        if (User::mustConfirm($user) && ! $request->is('verify-email', 'profile', 'profile/*')) {
+            return redirect('/verify-email');
+        }
 
         if ($roles && ! in_array(session('user_type'), $roles, true)) {
             abort(403);

@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\SigninController;
+use App\Models\User;
 use App\Support\Contact;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleController extends Controller
@@ -33,6 +36,12 @@ class GoogleController extends Controller
 
         if (! $user) {
             return redirect('/signup')->with('error', 'No account uses this Google email yet. Create one below.');
+        }
+
+        if (User::mustConfirm($user)) {
+            // Google proves who owns the address. Whoever signed up with it before may be someone else, so their password stops working.
+            DB::table('users')->where('id', $user->id)->update(['email_verified_at' => now(), 'password' => Hash::make(Str::random(40))]);
+            $user = DB::table('users')->find($user->id);
         }
 
         return SigninController::start($user);

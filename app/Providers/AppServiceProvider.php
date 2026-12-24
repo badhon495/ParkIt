@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Support\Contact;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -43,5 +44,7 @@ class AppServiceProvider extends ServiceProvider
         // Built from APP_URL, so a forged Host header cannot redirect the link.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('app.url'), '/')
             .route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false));
+        VerifyEmail::createUrlUsing(fn ($user) => rtrim(config('app.url'), '/').URL::temporarySignedRoute(
+            'verification.verify', now()->addDay(), ['id' => $user->id, 'hash' => sha1($user->email)], absolute: false));
     }
 }

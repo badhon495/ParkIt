@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\Contact;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,12 +26,18 @@ class SignupController extends Controller
             'type' => 'required|in:user,owner',
         ]);
 
-        DB::table('users')->insert([
+        $id = DB::table('users')->insertGetId([
             ...$data,
             'password' => Hash::make($data['password']),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        if (User::mustConfirm(DB::table('users')->find($id))) {
+            User::sendConfirmation($id); // If this fails, the page they see after signing in can send another.
+
+            return redirect('/signin')->with('success', "Account created. Open the link we sent to {$data['email']}, then sign in.");
+        }
 
         return redirect('/signin')->with('success', 'Account created. Sign in to continue.');
     }

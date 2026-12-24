@@ -29,6 +29,13 @@ class Booking
         return self::heldUntil($booking)?->lessThanOrEqualTo(now()) ?? false;
     }
 
+    /** A paid booking can be cancelled for a full refund until its first hour starts. */
+    public static function cancellable(object $booking): bool
+    {
+        return $booking->trxn && Carbon::parse($booking->booking_date)->startOfDay()
+            ->addHours(min([24, ...Hours::list($booking->booked_slots)]))->isFuture();
+    }
+
     /** The last booked hour has ended. */
     public static function over(object $booking): bool
     {
@@ -37,11 +44,11 @@ class Booking
         return Carbon::parse($booking->booking_date)->startOfDay()->addHours($lastHour + 1)->lessThanOrEqualTo(now());
     }
 
-    /** An unpaid booking that can no longer be paid: the hold ran out and its hours are over, someone else's, or no longer offered. */
+    /** An unpaid booking that can no longer be paid: it was cancelled, or the hold ran out and its hours are over, someone else's, or no longer offered. */
     public static function lost(object $booking): bool
     {
-        if (! self::expired($booking)) {
-            return false;
+        if ($booking->cancelled_at || ! self::expired($booking)) {
+            return (bool) $booking->cancelled_at;
         }
         $garage = DB::table('parking_details')->where('garage_id', $booking->garage_id)->first();
 

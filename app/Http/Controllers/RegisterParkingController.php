@@ -15,6 +15,6 @@ class RegisterParkingController extends Controller
             'created_at' => now(),
         ]);
 
-        return redirect()->route('your-parking')->with('success', 'Garage listed. Drivers can book it now.');
+        return redirect()->route('your-parking')->with('success', 'Garage sent for approval. Drivers can book it once we have checked your documents.');
     }
 }

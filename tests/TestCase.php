@@ -11,6 +11,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         $this->withoutVite();
+        $this->travelTo(today()->setTime(12, 0)); // Tests that jump ahead must not cross midnight by accident.
     }
 
     protected function makeUser(string $type = 'user', array $columns = []): int
@@ -24,6 +25,7 @@ abstract class TestCase extends BaseTestCase
             'phone' => '017'.str_pad((string) $count, 8, '0', STR_PAD_LEFT),
             'type' => $type,
             'password' => bcrypt('password'),
+            'email_verified_at' => now(),
             ...$columns,
         ]);
     }
@@ -40,6 +42,7 @@ abstract class TestCase extends BaseTestCase
             'camera' => true,
             'guard' => false,
             'indoor' => 'indoor',
+            'approved' => true,
             'slots' => json_encode(['8', '9', '10', '11']), // strings, as older rows hold them
             ...$columns,
         ], 'garage_id');

@@ -10,6 +10,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterParkingController;
 use App\Http\Controllers\SigninController;
 use App\Http\Controllers\SignupController;
+use App\Http\Controllers\VerifyEmailController;
 use App\Http\Controllers\YourParkingController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,8 @@ Route::post('/forgot-password', [ForgotPasswordController::class, 'sendLink'])->
 Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showReset'])->name('password.reset');
 Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->name('password.update');
 
+Route::get('/verify-email/{id}/{hash}', [VerifyEmailController::class, 'confirm'])->name('verification.verify');
+
 Route::get('/auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.login');
 Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
 
@@ -41,6 +44,9 @@ Route::withoutMiddleware('web')->group(function () {
 });
 
 Route::middleware('account')->group(function () {
+    Route::get('/verify-email', [VerifyEmailController::class, 'notice']);
+    Route::post('/verify-email', [VerifyEmailController::class, 'send'])->middleware('throttle:forms')->name('verification.send');
+
     Route::view('/profile', 'profile');
     Route::view('/profile/edit', 'profile_edit');
     Route::post('/profile/edit', [ProfileController::class, 'update']);
@@ -50,6 +56,7 @@ Route::middleware('account')->group(function () {
     Route::post('/booking-details/{garage_id}', [BookingDetailsController::class, 'store'])->name('booking-details.store');
     Route::match(['get', 'post'], '/order-confirmation/{booking_id}', [BookingDetailsController::class, 'confirmation'])->name('order-confirmation');
     Route::post('/release/{booking_id}', [BookingDetailsController::class, 'release'])->name('booking.release');
+    Route::post('/cancel/{booking_id}', [BookingDetailsController::class, 'cancel'])->name('booking.cancel');
     Route::post('/payment/{booking_id}', [PaymentController::class, 'start'])->name('payment.start');
     Route::get('/previous-parking', [BookingDetailsController::class, 'previous'])->name('previous-parking');
 });
@@ -81,6 +88,7 @@ Route::middleware('account:admin')->prefix('admin')->name('admin.')->group(funct
     Route::post('/users/{id}/delete', [ProfileController::class, 'adminDelete'])->name('users.delete');
 
     Route::get('/parking', [YourParkingController::class, 'adminIndex'])->name('parking');
+    Route::post('/parking/{garage_id}/approve', [EditParkingController::class, 'approve'])->name('approve');
     Route::get('/parking/{garage_id}/{document}', [EditParkingController::class, 'document'])
         ->whereIn('document', EditParkingController::DOCUMENTS)->name('document');
     Route::redirect('/edit-parking/{garage_id}', '/edit-parking/{garage_id}');

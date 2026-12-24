@@ -27,10 +27,13 @@
                                 </td>
                                 <td data-label="Total" class="number">৳{{ number_format($booking->total_cost, 2) }}</td>
                                 <td data-label="Payment">
-                                    @if ($booking->refund_ref)
+                                    @if ($booking->cancelled_at)
+                                        <a href="{{ route('order-confirmation', $booking->booking_id) }}">Cancelled</a><br>{{ $booking->refund_ref ? 'Refund due' : 'Refunded' }}
+                                    @elseif ($booking->refund_ref)
                                         <a href="{{ route('order-confirmation', $booking->booking_id) }}">Refund due</a>@if ($booking->trxn)<br>{{ $booking->trxn }}@endif
                                     @elseif ($booking->trxn)
                                         {{ $booking->trxn }}
+                                        @if (\App\Support\Booking::cancellable($booking))<br><a href="{{ route('order-confirmation', $booking->booking_id) }}">View or cancel<span class="sr-only"> booking {{ $booking->booking_id }}</span></a>@endif
                                     @elseif (\App\Support\Booking::over($booking))
                                         Not paid
                                     @else

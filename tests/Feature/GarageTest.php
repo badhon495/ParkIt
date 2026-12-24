@@ -115,6 +115,7 @@ class GarageTest extends TestCase
         $this->signedInAs($owner)->post('/register-parking', $this->form(['address' => '', 'nid_photo' => $this->photo('nid.png'), 'bill_photo' => $this->photo('bill.png')]))->assertSessionHasNoErrors();
         $garage = DB::table('parking_details')->where('usr_id', $owner)->value('garage_id');
         $this->get('/your-parking')->assertOk()->assertDontSee("Garage {$garage},");
+        DB::table('parking_details')->update(['approved' => true]);
         $this->get("/booking-details/{$garage}")->assertOk()->assertSee('Not given');
     }
 }

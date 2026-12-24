@@ -51,12 +51,13 @@ class FindParkingController extends Controller
         ]);
     }
 
-    /** Only public columns, and only garages whose owner still has an account. */
+    /** Only public columns, and only approved garages whose owner still has an account. */
     private function listings()
     {
         return DB::table('parking_details')
             ->select('garage_id', 'images', 'rent', 'parking_type', 'area', 'division', 'camera', 'guard', 'indoor', 'slots')
             ->whereNotNull('usr_id')
+            ->where('approved', true)
             ->orderByDesc('garage_id');
     }
 }

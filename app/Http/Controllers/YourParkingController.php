@@ -20,7 +20,8 @@ class YourParkingController extends Controller
         // Left join: garages stay visible after their owner's account is deleted.
         $garages = $this->search($request, DB::table('parking_details')
             ->leftJoin('users', 'parking_details.usr_id', '=', 'users.id')
-            ->select('garage_id', 'usr_id', 'area', 'division', 'rent', 'users.name as owner_name', 'users.phone as owner_phone'));
+            ->orderBy('approved') // Garages waiting for approval come first.
+            ->select('garage_id', 'usr_id', 'area', 'division', 'rent', 'approved', 'users.name as owner_name', 'users.phone as owner_phone'));
 
         return view('admin_parking', compact('garages'));
     }

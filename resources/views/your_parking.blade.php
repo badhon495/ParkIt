@@ -22,6 +22,7 @@
                                 <p class="muted">Garage {{ $garage->garage_id }}{{ $garage->location ? ", $garage->location" : '' }}</p>
                             </div>
                             <div class="hours">
+                                @unless ($garage->approved)<p><strong>Waiting for approval.</strong> Drivers cannot see it yet.</p>@endunless
                                 <p>@include('partials.features')</p>
                                 <p class="muted">Open {{ \App\Support\Hours::label($garage->slots) }}</p>
                             </div>

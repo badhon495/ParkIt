@@ -59,7 +59,7 @@ class DemoSeeder extends Seeder
     private function user(string $name, string $email, string $phone, string $type): int
     {
         DB::table('users')->updateOrInsert(['email' => $email], [
-            'name' => $name, 'phone' => $phone, 'type' => $type, 'password' => Hash::make(self::PASSWORD),
+            'name' => $name, 'phone' => $phone, 'type' => $type, 'password' => Hash::make(self::PASSWORD), 'email_verified_at' => now(),
         ]);
 
         return DB::table('users')->where('email', $email)->value('id');
@@ -80,7 +80,7 @@ class DemoSeeder extends Seeder
             'area' => $area, 'division' => $division, 'rent' => $rent, 'parking_type' => $place,
             'indoor' => $indoor, 'camera' => $camera, 'guard' => $guard,
             'slots' => json_encode(range($opens, $closes - 1)), 'images' => json_encode($photos),
-            'nid' => '0000000000', 'utility_bill' => '000000', 'payment_method' => 'BKash',
+            'nid' => '0000000000', 'utility_bill' => '000000', 'payment_method' => 'BKash', 'approved' => true,
         ]);
 
         return DB::table('parking_details')->where(['usr_id' => $owner, 'location' => $address])->value('garage_id');

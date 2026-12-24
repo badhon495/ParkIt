@@ -24,6 +24,9 @@
 - **User Registration & Login** with email/phone
 - **Google OAuth Integration** for seamless sign-in
 - **Password Reset** through an emailed one-hour link
+- **Email Confirmation** for new accounts and changed addresses, once a mail server is set up
+- **Garage Approval**: an admin checks the documents before drivers can see a new garage
+- **Cancellation**: a driver can cancel a paid booking before it starts. An admin sends the full refund from SSLCommerz, then ticks it off on the booking
 - **Session Management** with secure authentication
 - **Role-based Access Control** (User, Owner, Admin)
 
@@ -248,7 +251,7 @@ The `Dockerfile` builds everything. At each start the container updates the data
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Keeping uploaded photos. Render wipes its own disk at every deploy |
 | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | Online payment |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google sign-in |
-| `MAIL_MAILER` and the other `MAIL_` settings | Password reset emails |
+| `MAIL_MAILER` and the other `MAIL_` settings | Password reset and email confirmation. While `MAIL_MAILER` is `log`, new users do not have to confirm their email |
 | `DEMO_DATA=true` | Optional. Loads the demo garages and restores them at each start |
 | `APP_URL` | Only with your own domain. Otherwise leave it out, and Render's address is used |
 

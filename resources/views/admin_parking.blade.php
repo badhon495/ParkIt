@@ -9,7 +9,7 @@
         @else
             <div class="table" tabindex="0" role="region" aria-label="Garages">
                 <table>
-                    <thead><tr><th>ID</th><th>Area</th><th>Division</th><th>Owner</th><th>Phone</th><th class="number">Rent per hour</th><th></th></tr></thead>
+                    <thead><tr><th>ID</th><th>Area</th><th>Division</th><th>Owner</th><th>Phone</th><th>Status</th><th class="number">Rent per hour</th><th></th></tr></thead>
                     <tbody>
                         @foreach ($garages as $garage)
                             <tr>
@@ -18,6 +18,7 @@
                                 <td data-label="Division">{{ $garage->division }}</td>
                                 <td data-label="Owner">{{ $garage->owner_name ?? 'Account closed' }}</td>
                                 <td data-label="Phone">{{ $garage->owner_phone }}</td>
+                                <td data-label="Status">@if ($garage->approved) Approved @else <strong>Waiting for approval</strong> @endif</td>
                                 <td data-label="Rent per hour" class="number">৳{{ number_format($garage->rent, 2) }}</td>
                                 <td><a href="/edit-parking/{{ $garage->garage_id }}">Edit<span class="sr-only"> garage {{ $garage->garage_id }}</span></a></td>
                             </tr>

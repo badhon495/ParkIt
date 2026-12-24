@@ -140,6 +140,29 @@ class BookingDetailsController extends Controller
             : ['error', 'Nothing was released. The booking is already paid, or its hold has ended.']);
     }
 
+    /** Gives up a paid booking. The payment becomes a refund that an admin sends and then ticks off. */
+    public function cancel($booking_id)
+    {
+        $cancelled = DB::transaction(function () use ($booking_id) {
+            $query = DB::table('bookings')->where('booking_id', $booking_id)->where('user_id', session('user_id'));
+            abort_if(! $garageId = $query->value('garage_id'), 404);
+            DB::table('parking_details')->where('garage_id', $garageId)->lockForUpdate()->first(); // A second payment may be arriving.
+            $booking = $query->first();
+
+            return $booking && Booking::cancellable($booking) && $query->update([
+                'trxn' => '',
+                'refund_ref' => Booking::addReference($booking->refund_ref, $booking->trxn),
+                'cancelled_at' => now(),
+                'created_at' => now()->subMinutes(config('parkit.hold_minutes')), // Frees the hours at once.
+                'updated_at' => now(),
+            ]);
+        }, 5);
+
+        return redirect()->route('order-confirmation', $booking_id)->with(...$cancelled
+            ? ['success', 'Booking cancelled.']
+            : ['error', 'This booking can no longer be cancelled.']);
+    }
+
     public function previous()
     {
         $bookings = DB::table('bookings')
@@ -206,6 +229,9 @@ class BookingDetailsController extends Controller
         // Saving an old copy of the form would erase a payment that arrived after it was opened.
         $saved = $request->input('seen') == $booking->updated_at && DB::transaction(function () use ($booking, $data) {
             DB::table('parking_details')->where('garage_id', $booking->garage_id)->lockForUpdate()->first();
+            if ($data['trxn'] !== '' && $booking->cancelled_at) {
+                throw ValidationException::withMessages(['trxn' => 'The driver cancelled this booking, so it cannot be marked paid.']);
+            }
             if ($data['trxn'] !== '' && ! $booking->trxn && Booking::expired($booking) && Booking::rebooked($booking)) {
                 throw ValidationException::withMessages(['trxn' => 'Another driver now has these hours, so this booking cannot be marked paid.']);
             }
@@ -249,7 +275,7 @@ class BookingDetailsController extends Controller
 
     private function findBookableGarage($garage_id): object
     {
-        $garage = DB::table('parking_details')->where('garage_id', $garage_id)->whereNotNull('usr_id')->first();
+        $garage = DB::table('parking_details')->where('garage_id', $garage_id)->whereNotNull('usr_id')->where('approved', true)->first();
         abort_if(! $garage, 404);
 
         return $garage;

@@ -17,6 +17,13 @@
                         None uploaded.
                     @endforelse
                 </p>
+                @unless ($garage->approved)
+                    <p>Check that these documents match the garage below. Drivers cannot see it until you approve it.</p>
+                    <form method="POST" action="{{ route('admin.approve', $garage->garage_id) }}">
+                        @csrf
+                        <button class="button">Approve garage</button>
+                    </form>
+                @endunless
             </section>
         @endif
         @include('partials.parking_form')

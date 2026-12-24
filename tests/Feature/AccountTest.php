@@ -40,6 +40,7 @@ class AccountTest extends TestCase
     {
         $this->post('/signup', ['email' => 'admin@gmail.com'] + $this->form);
         $this->post('/signin', ['login' => 'admin@gmail.com', 'password' => 'long-enough']);
+        DB::table('users')->update(['email_verified_at' => now()]);
         $this->get('/admin/users')->assertForbidden();
     }
 

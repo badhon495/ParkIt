@@ -54,6 +54,14 @@ class EditParkingController extends Controller
     }
 
     /** For admins only; the route checks that. */
+    public function approve($garage_id)
+    {
+        abort_if(! DB::table('parking_details')->where('garage_id', $garage_id)->update(['approved' => true]), 404);
+
+        return redirect()->route('admin.parking')->with('success', "Garage {$garage_id} approved. Drivers can book it now.");
+    }
+
+    /** For admins only; the route checks that. */
     public function document($garage_id, string $document)
     {
         $garage = $this->findGarage($garage_id);
