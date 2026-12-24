@@ -1,38 +1,49 @@
 <?php
+
 namespace App\Http\Controllers;
 
+use App\Support\Contact;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 
 class ForgotPasswordController extends Controller
 {
-    public function showForm()
+    public function sendLink(Request $request)
     {
-        return view('forgot_password');
+        $request->merge(['email' => Contact::email($request->email)]);
+        $email = $request->validate(['email' => 'required|string|email']);
+
+        try {
+            Password::sendResetLink($email);
+        } catch (\Exception $e) {
+            report($e); // Mail is only attempted for real accounts, so an error page would reveal them.
+        }
+
+        // Same answer either way, so the form does not reveal who has an account.
+        return back()->with('success', 'If that email has an account, a reset link is on its way. It works for one hour.');
     }
 
-    public function sendNewPassword(Request $request)
+    public function showReset(Request $request, string $token)
     {
-        $request->validate([
+        return view('reset_password', ['token' => $token, 'email' => $request->query('email')]);
+    }
+
+    public function reset(Request $request)
+    {
+        $request->merge(['email' => Contact::email($request->email)]);
+        $data = $request->validate([
+            'token' => 'required|string',
             'email' => 'required|email',
+            'password' => 'required|string|min:8|confirmed',
         ]);
-        $user = DB::table('users')->where('email', $request->email)->first();
-        if (!$user) {
-            return back()->withErrors(['email' => 'No user found with this email'])->withInput();
+
+        $status = Password::reset($data, fn ($user, $password) => $user->forceFill(['password' => $password])->save());
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return back()->withInput($request->only('email'))
+                ->withErrors(['email' => 'This reset link has expired or does not match the email. Request a new one.']);
         }
-        // Generate new password
-        $newPassword = substr(str_shuffle('abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'), 0, 10);
-        // Update password in DB (hashed)
-        DB::table('users')->where('id', $user->id)->update([
-            'password' => Hash::make($newPassword),
-        ]);
-        // Send email
-        Mail::raw('Your new password for ParkIt is: ' . $newPassword, function ($message) use ($user) {
-            $message->to($user->email)
-                ->subject('Your New ParkIt Password');
-        });
-        return back()->with('success', 'A new password has been sent to your email.');
+
+        return redirect('/signin')->with('success', 'Password changed. Sign in with the new one.');
     }
 }

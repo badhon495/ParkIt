@@ -2,58 +2,61 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class FindParkingController extends Controller
 {
-    public function index(\Illuminate\Http\Request $request)
-    {
-        $query = DB::table('parking_details');
+    /** Half-open ranges, [from, below), so every price belongs to exactly one. */
+    public const PRICE_RANGES = [
+        '4' => ['Under ৳100', 0, 100],
+        '1' => ['৳100 to ৳199', 100, 200],
+        '2' => ['৳200 to ৳299', 200, 300],
+        '3' => ['৳300 to ৳499', 300, 500],
+        '5' => ['৳500 and up', 500, null],
+    ];
 
-        // Division (District)
-        if ($request->filled('division')) {
-            $query->where('division', $request->division);
+    public function home()
+    {
+        if (session('user_type') === 'admin') {
+            return redirect()->route('admin.bookings');
         }
-        // Area
-        if ($request->filled('area')) {
-            $query->where('area', $request->area);
+        if (session('user_type') === 'owner') {
+            return redirect()->route('owner.dashboard');
         }
-        // Vehicle type (car, bike, bicycle)
-        if ($request->filled('vehicle')) {
-            // Removed car_slot, bike_slot, bicycle_slot logic
-        }
-        // Price range
-        if ($request->filled('price_range')) {
-            if ($request->price_range == 1) {
-                $query->whereBetween('rent', [100, 200]);
-            } elseif ($request->price_range == 2) {
-                $query->whereBetween('rent', [200, 300]);
-            } elseif ($request->price_range == 3) {
-                $query->whereBetween('rent', [300, 400]);
-            } elseif ($request->price_range == 4) {
-                $query->where('rent', '<', 100);
-            } elseif ($request->price_range == 5) {
-                $query->where('rent', '>', 500);
+
+        return view('welcome', ['garages' => $this->listings()->limit(4)->get()]);
+    }
+
+    public function index(Request $request)
+    {
+        $filters = array_filter(
+            $request->only('division', 'area', 'price_range', 'place_type', 'guard', 'cc_camera'),
+            fn ($value) => is_string($value) && $value !== ''
+        );
+
+        $query = $this->listings();
+        foreach (['division' => 'division', 'area' => 'area', 'place_type' => 'parking_type', 'guard' => 'guard', 'cc_camera' => 'camera'] as $filter => $column) {
+            if (isset($filters[$filter])) {
+                $query->where($column, in_array($filter, ['guard', 'cc_camera']) ? $filters[$filter] === '1' : $filters[$filter]);
             }
         }
-        // Duration (not implemented in DB, skip or implement if you have logic)
-        // Guard
-        if ($request->filled('guard')) {
-            $query->where('guard', $request->guard);
-        }
-        // Place type
-        if ($request->filled('place_type')) {
-            $query->where('parking_type', $request->place_type);
-        }
-        // CC Camera
-        if ($request->filled('cc_camera')) {
-            $query->where('camera', $request->cc_camera);
+        if ([, $from, $below] = self::PRICE_RANGES[$filters['price_range'] ?? ''] ?? null) {
+            $query->where('rent', '>=', $from)->when($below, fn ($query) => $query->where('rent', '<', $below));
         }
 
-        $garages = $query->get();
         return view('findParking', [
-            'garages' => $garages,
-            'filters' => $request->all()
+            'garages' => $query->paginate(12)->withQueryString(),
+            'filters' => $filters,
         ]);
+    }
+
+    /** Only public columns, and only garages whose owner still has an account. */
+    private function listings()
+    {
+        return DB::table('parking_details')
+            ->select('garage_id', 'images', 'rent', 'parking_type', 'area', 'division', 'camera', 'guard', 'indoor', 'slots')
+            ->whereNotNull('usr_id')
+            ->orderByDesc('garage_id');
     }
 }

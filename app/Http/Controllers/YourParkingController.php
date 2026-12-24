@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -9,40 +10,38 @@ class YourParkingController extends Controller
 {
     public function index(Request $request)
     {
-        // Get current user ID from session (adjust as needed for your auth system)
-        $userId = session('user_id');
-        if (!$userId) {
-            return redirect('/signin');
-        }
+        $garages = $this->search($request, DB::table('parking_details')->where('usr_id', session('user_id')));
 
-        $query = DB::table('parking_details')->where('usr_id', $userId);
+        return view('your_parking', compact('garages'));
+    }
 
-        // Support search from search_field/search_value (from the form)
-        $searchError = null;
-        if ($request->filled('search_field') && $request->filled('search_value')) {
-            $field = $request->search_field;
-            $value = $request->search_value;
-            if (in_array($field, ['garage_id', 'area', 'division', 'nid'])) {
-                if ($field === 'garage_id') {
-                    if (is_numeric($value)) {
-                        $query->where('garage_id', (int)$value);
-                    } else {
-                        $searchError = 'Garage ID must be a number.';
-                    }
-                } else if ($field === 'division') {
-                    $query->whereRaw('LOWER(division) LIKE ?', ['%' . strtolower($value) . '%']);
-                } else if ($field === 'area') {
-                    $query->whereRaw('LOWER(area) LIKE ?', ['%' . strtolower($value) . '%']);
-                } else if ($field === 'nid') {
-                    $query->where('nid', 'like', '%' . $value . '%');
+    public function adminIndex(Request $request)
+    {
+        // Left join: garages stay visible after their owner's account is deleted.
+        $garages = $this->search($request, DB::table('parking_details')
+            ->leftJoin('users', 'parking_details.usr_id', '=', 'users.id')
+            ->select('garage_id', 'usr_id', 'area', 'division', 'rent', 'users.name as owner_name', 'users.phone as owner_phone'));
+
+        return view('admin_parking', compact('garages'));
+    }
+
+    private function search(Request $request, Builder $query)
+    {
+        // Shown as "no match" rather than an error: redirecting back from a bad search address can loop forever.
+        $field = $request->search_field;
+        $value = $request->search_value;
+
+        if (is_string($value) && $value !== '') {
+            $columns = ['garage_id', 'area', 'division', 'nid'];
+            $query->where(function ($query) use ($field, $value, $columns) {
+                foreach (in_array($field, $columns, true) ? [$field] : $columns as $column) {
+                    $column === 'garage_id'
+                        ? $query->orWhere('garage_id', $this->searchedId($value))
+                        : $query->orWhereLike($column, "%{$value}%"); // Ignores case on every supported database.
                 }
-            } else {
-                $searchError = 'Invalid search field.';
-            }
+            });
         }
 
-        // Remove old direct query param filters to avoid conflicts
-        $garages = $query->get();
-        return view('your_parking', compact('garages', 'searchError'));
+        return $query->orderByDesc('garage_id')->paginate(25)->withQueryString();
     }
 }

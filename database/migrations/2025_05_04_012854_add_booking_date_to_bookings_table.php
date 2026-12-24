@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('bookings', function (Blueprint $table) {
             $table->dropColumn(['start_time', 'end_time']);
             if (!Schema::hasColumn('bookings', 'booking_date')) {
-                $table->date('booking_date')->nullable(false)->after('trxn');
+                $table->date('booking_date')->nullable(false);
             }
             if (!Schema::hasColumn('bookings', 'booked_slots')) {
                 $table->json('booked_slots')->after('vehicle_details')->nullable(false);

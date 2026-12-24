@@ -1,11 +1,13 @@
 <div align="center">
 
+<img src="public/logo.svg" alt="" width="320">
+
 # ParkIt
 
-![Laravel](https://img.shields.io/badge/Laravel-11.x-red?style=flat-square&logo=laravel)
-![PHP](https://img.shields.io/badge/PHP-8.2+-blue?style=flat-square&logo=php)
+![Laravel](https://img.shields.io/badge/Laravel-13.x-red?style=flat-square&logo=laravel)
+![PHP](https://img.shields.io/badge/PHP-8.4+-blue?style=flat-square&logo=php)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite)
-![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=flat-square&logo=vite)
+![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?style=flat-square&logo=vite)
 
 
 **ParkIt** is a comprehensive web application for parking space management and booking. Think of it as **Airbnb for parking spaces** - connecting car owners who need parking with homeowners who have available garage space to rent out.
@@ -21,7 +23,7 @@
 ### Authentication & Security
 - **User Registration & Login** with email/phone
 - **Google OAuth Integration** for seamless sign-in
-- **Password Reset** via email with SMTP support
+- **Password Reset** through an emailed one-hour link
 - **Session Management** with secure authentication
 - **Role-based Access Control** (User, Owner, Admin)
 
@@ -58,9 +60,9 @@
 
 > **Note:** Hosted on Render's free tier - initial load may take up to 60 seconds if the server is idle.
 
-### Demo Credentials
-- **Admin Access**: `admin@gmail.com` / `admin123`
-- **Regular User**: Sign up with Google or create a new account
+### Accounts
+- **Driver or garage owner**: create an account on the sign-up page. Google sign-in works for an email that already has an account.
+- **Admin**: created from your own `.env`, see [Create the admin account](#create-the-admin-account)
 
 ## Prerequisites
 
@@ -70,9 +72,9 @@ Ensure you have the following installed on your system:
 
 | Software | Version | Purpose |
 |----------|---------|---------|
-| **PHP** | 8.2+ | Backend runtime |
+| **PHP** | 8.4+ | Backend runtime |
 | **Composer** | Latest | Dependency management |
-| **Node.js** | 18+ | Frontend build tools |
+| **Node.js** | 20.19+ or 22.12+ | Frontend build tools |
 | **Git** | Latest | Version control |
 
 ### Installation Steps
@@ -96,7 +98,7 @@ sudo apt update && sudo apt install git
 brew install git
 ```
 
-#### 2. Install PHP 8.2+
+#### 2. Install PHP 8.4+
 
 **Windows:**
 ```bash
@@ -106,14 +108,16 @@ brew install git
 
 **Linux (Ubuntu/Debian):**
 ```bash
+# Adds newer PHP versions to Ubuntu. On Debian use https://packages.sury.org/php/
+sudo add-apt-repository ppa:ondrej/php
 sudo apt update
-sudo apt install php8.3 php8.3-cli php8.3-xml php8.3-sqlite3 \
-                 php8.3-mbstring php8.3-curl php8.3-zip php8.3-gd
+sudo apt install php8.4 php8.4-cli php8.4-xml php8.4-sqlite3 \
+                 php8.4-mbstring php8.4-curl php8.4-zip php8.4-gd
 ```
 
 **macOS:**
 ```bash
-brew install php@8.3
+brew install php@8.4
 ```
 
 #### 3. Install Composer
@@ -122,7 +126,7 @@ brew install php@8.3
 # Follow installation instructions for your OS
 ```
 
-#### 4. Install Node.js and npm
+#### 4. Install Node.js (20.19+, 22.12+ or newer) and npm
 **Windows:**
 ```bash
 # Download from https://nodejs.org/en/download/
@@ -130,7 +134,7 @@ brew install php@8.3
 ```
 **Linux (Ubuntu/Debian):**
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
 **macOS:**
@@ -159,8 +163,9 @@ cd ParkIt
 # Install PHP dependencies
 composer install
 
-# Install Node.js dependencies (optional)
+# Install Node.js dependencies and build the styles (required: pages fail without them)
 npm install
+npm run build
 ```
 
 ### 3. Environment Setup
@@ -176,8 +181,8 @@ php artisan key:generate
 
 **Option A: SQLite (Recommended for development)**
 ```bash
-# Database is already configured in .env
-# SQLite file is located at: database/database.sqlite
+# Already configured in .env. Create the empty file:
+touch database/database.sqlite
 ```
 
 **Option B: PostgreSQL (Production)**
@@ -193,7 +198,31 @@ DB_PASSWORD=your-password
 ### 5. Run Migrations
 ```bash
 php artisan migrate
+
+# Makes uploaded garage photos visible in the browser
+php artisan storage:link
 ```
+
+#### Create the admin account
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, then run:
+```bash
+php artisan db:seed
+```
+Run it again after changing the password. There is no default admin password.
+
+#### Demo data
+Loads invented garages, bookings and accounts so visitors have something to look at. Run it again at any time to restore them and move the bookings to current dates.
+```bash
+php artisan db:seed --class=DemoSeeder
+```
+
+| Demo account | Sign in with | Password |
+|---|---|---|
+| Garage owner | `owner@parkit.test` | `parkit-demo` |
+| Driver | `driver@parkit.test` | `parkit-demo` |
+
+#### Upload limits
+Photos may be up to 5 MB each. PHP allows 2 MB by default, so set `upload_max_filesize=5M` and `post_max_size=64M` in `php.ini`.
 
 ### 6. Start Development Server
 ```bash
@@ -201,10 +230,27 @@ php artisan migrate
 php artisan serve
 # Access at: http://localhost:8000
 
-# Frontend assets (optional)
+# Only while editing CSS or JavaScript, to see changes at once
 npm run dev
 # Vite server runs on: http://localhost:5173
 ```
+
+
+## Deploying to Render
+
+The `Dockerfile` builds everything. At each start the container updates the database, creates the admin account and then opens the site. Set these in Render's environment settings:
+
+| Setting | Needed for |
+|---|---|
+| `APP_KEY` | Always. Keep the current one: changing it signs everyone out and breaks payments in progress |
+| `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Always |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The admin account. Its password goes back to this value at each start |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Keeping uploaded photos. Render wipes its own disk at every deploy |
+| `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` | Online payment |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google sign-in |
+| `MAIL_MAILER` and the other `MAIL_` settings | Password reset emails |
+| `DEMO_DATA=true` | Optional. Loads the demo garages and restores them at each start |
+| `APP_URL` | Only with your own domain. Otherwise leave it out, and Render's address is used |
 
 ## Email Configuration (Forgot Password)
 
@@ -217,7 +263,6 @@ MAIL_HOST=smtp.gmail.com
 MAIL_PORT=587
 MAIL_USERNAME=your-email@gmail.com
 MAIL_PASSWORD=your-app-password
-MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=your-email@gmail.com
 MAIL_FROM_NAME="ParkIt"
 ```
@@ -233,10 +278,26 @@ MAIL_FROM_NAME="ParkIt"
 - **Amazon SES**: Set up AWS SES SMTP
 
 ### Apply Configuration
-```bash
-php artisan config:cache
-php artisan config:clear
-```
+If you cached the configuration, run `php artisan config:cache` again.
+
+## Online Payment (SSLCommerz)
+
+Drivers pay through the SSLCommerz checkout. In sandbox mode no real money moves.
+
+1. Register a free test store at [developer.sslcommerz.com/registration](https://developer.sslcommerz.com/registration/). The store ID and password arrive by email.
+2. Add them to `.env`:
+   ```env
+   SSLCOMMERZ_STORE_ID=your-store-id
+   SSLCOMMERZ_STORE_PASSWORD=your-store-password
+   SSLCOMMERZ_SANDBOX=true
+   ```
+3. Set `APP_URL` to the real address of the site, with `https`. SSLCommerz sends drivers back to it.
+
+To try it, book a garage, press **Pay**, choose **Mobile banking**, then **bKash**. The test page has **Success** and **Failed** buttons. Any OTP works.
+
+Without a store ID, drivers enter a transaction ID by hand and nothing checks it.
+
+SSLCommerz also reports payments straight to `/payment/ipn`, which only works on a public server, not on localhost.
 
 ## Google OAuth Setup
 
@@ -302,11 +363,11 @@ sudo chown -R www-data:www-data storage bootstrap/cache
 #### Missing PHP Extensions
 ```bash
 # Ubuntu/Debian
-sudo apt install php8.3-mbstring php8.3-xml php8.3-curl \
-                 php8.3-zip php8.3-sqlite3 php8.3-gd
+sudo apt install php8.4-mbstring php8.4-xml php8.4-curl \
+                 php8.4-zip php8.4-sqlite3 php8.4-gd
 
 # macOS (Homebrew)
-brew install php@8.3
+brew install php@8.4
 ```
 
 #### Composer Issues
@@ -367,6 +428,14 @@ npm run build
 2. **Enable debug mode**: Set `APP_DEBUG=true` in `.env`
 3. **Verify environment**: Run `php artisan about`
 4. **Database connection**: Run `php artisan migrate:status`
+
+## Tests
+
+```bash
+php artisan test
+```
+
+The tests use an in-memory SQLite database, so PHP needs the `pdo_sqlite` extension.
 
 ## Contributing
 

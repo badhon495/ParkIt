@@ -1,52 +1,49 @@
 @extends('layouts.app')
-@section('title', 'Previous Parkings')
+@section('title', 'Your bookings')
 @section('content')
-<main style="min-height:60vh;display:flex;align-items:center;justify-content:center;">
-    <div style="background:#fff;padding:5rem 5rem 5rem 5rem;border-radius:0.5rem;box-shadow:0 1px 8px rgba(0,0,0,0.10);max-width:900px;width:100%;overflow-x:auto;">
-        <h2 style="text-align:center;font-size:2rem;font-weight:700;color:#444;margin-bottom:2rem;">Your Previous Parkings</h2>
-        <table style="width:100%;border-collapse:collapse;table-layout:fixed;word-break:break-word;">
-            <thead>
-                <tr style="background:#f3f3f3;">
-                    <th style="padding:8px;">#</th>
-                    <th style="padding:8px;">Area</th>
-                    <th style="padding:8px;">Division</th>
-                    <th style="padding:8px;">Location</th>
-                    <th style="padding:8px;">Type</th>
-                    <th style="padding:8px;">Rent/hr</th>
-                    <th style="padding:8px;">Slots</th>
-                    <th style="padding:8px;">Vehicle</th>
-                    <th style="padding:8px;">Driver</th>
-                    <th style="padding:8px;">Total Amount</th>
-                    <th style="padding:8px;">Owner Email</th>
-                    <th style="padding:8px;">Owner Phone</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($bookings as $i => $booking)
-                    @php
-                        $slots = json_decode($booking->booked_slots ?? '[]', true);
-                        $slotLabels = collect($slots)->map(fn($s) => sprintf('%02d:00-%02d:00', $s, ($s+1)%24));
-                        $total_rent = ($booking->rent ?? 0) * (is_array($slots) ? count($slots) : 0);
-                    @endphp
-                    <tr>
-                        <td style="padding:8px;word-break:break-word;max-width:40px;">{{ $i+1 }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:80px;">{{ $booking->area }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:80px;">{{ $booking->division }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:120px;">{{ $booking->location }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:100px;">{{ ucfirst($booking->parking_type) }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:60px;">{{ $booking->rent }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:120px;">{{ $slotLabels->implode(', ') }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:80px;">{{ $booking->vehicle_type }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:80px;">{{ $booking->driver_name }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:80px;">{{ $total_rent }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:140px;white-space:pre-line;">{{ wordwrap($booking->owner_email, 18, "\n", true) }}</td>
-                        <td style="padding:8px;word-break:break-word;max-width:120px;">{{ $booking->owner_phone }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="12" style="text-align:center;">No previous bookings found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="wrap page">
+        <div class="page-head"><h1>Your bookings</h1></div>
+        @if ($bookings->total() === 0)
+            <div class="empty">
+                <p>You have not booked any parking yet.</p>
+                <a class="button" href="/find-parking">Find parking</a>
+            </div>
+        @else
+            <div class="table" tabindex="0" role="region" aria-label="Your bookings">
+                <table>
+                    <thead><tr><th>Date and hours</th><th>Garage</th><th>Vehicle</th><th>Owner</th><th class="number">Total</th><th>Payment</th></tr></thead>
+                    <tbody>
+                        @foreach ($bookings as $booking)
+                            <tr>
+                                <td data-label="Date and hours" class="nowrap"><strong>{{ \Illuminate\Support\Carbon::parse($booking->booking_date)->format('D j M Y') }}</strong><br>{{ \App\Support\Hours::label($booking->booked_slots) }}</td>
+                                <td data-label="Garage">{{ config("parkit.areas.$booking->area", $booking->area) }}, {{ $booking->division }}<br>{{ $booking->location }}</td>
+                                <td data-label="Vehicle">{{ implode(', ', array_filter([$booking->vehicle_type, $booking->vehicle_model])) }}<br>{{ $booking->driver_name }}</td>
+                                <td data-label="Owner">
+                                    @if ($booking->garage_owner)
+                                        {{ $booking->garage_owner }}<br>@if ($booking->garage_phone)<a href="tel:{{ $booking->garage_phone }}">{{ $booking->garage_phone }}</a><br>@endif<a href="mailto:{{ $booking->garage_email }}">{{ $booking->garage_email }}</a>
+                                    @else
+                                        Account closed
+                                    @endif
+                                </td>
+                                <td data-label="Total" class="number">৳{{ number_format($booking->total_cost, 2) }}</td>
+                                <td data-label="Payment">
+                                    @if ($booking->refund_ref)
+                                        <a href="{{ route('order-confirmation', $booking->booking_id) }}">Refund due</a>@if ($booking->trxn)<br>{{ $booking->trxn }}@endif
+                                    @elseif ($booking->trxn)
+                                        {{ $booking->trxn }}
+                                    @elseif (\App\Support\Booking::over($booking))
+                                        Not paid
+                                    @else
+                                        <a href="{{ route('order-confirmation', $booking->booking_id) }}">Pay now<span class="sr-only"> for booking {{ $booking->booking_id }}</span></a><br>
+                                        {{ \App\Support\Booking::expired($booking) ? 'Hold ended' : 'Held until '.\App\Support\Booking::heldUntil($booking)->format('H:i') }}
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            {{ $bookings->links() }}
+        @endif
     </div>
-</main>
 @endsection

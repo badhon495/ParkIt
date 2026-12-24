@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
+
+class RequireAccount
+{
+    /** Reloads the account each time, so a deleted user or a changed role takes effect at once. */
+    public function handle(Request $request, Closure $next, string ...$roles): Response
+    {
+        $userId = session('user_id');
+        $user = $userId ? DB::table('users')->where('id', $userId)->first() : null;
+
+        // The key changes with the password, which signs out every other device.
+        if (! $user || session('user_key') !== self::key($user)) {
+            self::forget();
+
+            return redirect()->guest('/signin')->with('error', 'Sign in to continue.');
+        }
+
+        self::remember($user);
+
+        if ($roles && ! in_array(session('user_type'), $roles, true)) {
+            abort(403);
+        }
+
+        $response = $next($request);
+        $response->headers->set('X-Frame-Options', 'DENY'); // No other site can frame the pay or delete buttons.
+
+        return $response;
+    }
+
+    public static function remember(object $user): void
+    {
+        session([
+            'user_id' => $user->id,
+            'user_name' => $user->name,
+            'user_type' => $user->type ?? 'user',
+            'user_phone' => $user->phone ?? '',
+            'user_email' => $user->email,
+            'user_key' => self::key($user),
+        ]);
+    }
+
+    private static function key(object $user): string
+    {
+        return hash_hmac('sha256', (string) $user->password, config('app.key'));
+    }
+
+    private static function forget(): void
+    {
+        session()->forget(['user_id', 'user_name', 'user_type', 'user_phone', 'user_email', 'user_key']);
+    }
+}
