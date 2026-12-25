@@ -1,186 +1,234 @@
 <div align="center">
 
+<img src="public/favicon.svg" alt="" width="88">
+
 # ParkIt
 
-![Laravel](https://img.shields.io/badge/Laravel-11.x-red?style=flat-square&logo=laravel)
-![PHP](https://img.shields.io/badge/PHP-8.2+-blue?style=flat-square&logo=php)
+![Laravel](https://img.shields.io/badge/Laravel-13.x-red?style=flat-square&logo=laravel)
+![PHP](https://img.shields.io/badge/PHP-8.4+-blue?style=flat-square&logo=php)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=flat-square&logo=sqlite)
-![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=flat-square&logo=vite)
+![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?style=flat-square&logo=vite)
 
+Private garages in Dhaka and Chittagong, booked by the hour. Drivers find a space for the time they need, and garage owners earn from a space that would stand empty.
 
-**ParkIt** is a comprehensive web application for parking space management and booking. Think of it as **Airbnb for parking spaces** - connecting car owners who need parking with homeowners who have available garage space to rent out.
+[Live demo](https://parkit-2arc.onrender.com) · [Screenshots](#screenshots) · [Features](#features) · [Run it locally](#run-it-locally)
+
 </div>
 
-## Key Features
+![Home page with a search box and the newest garages](docs/screenshots/home.png)
 
-### Multi-User System
-- **Users/Drivers**: Book parking spaces, manage bookings, view history
-- **Homeowners/Owners**: List garages, manage listings, track earnings
-- **Administrators**: Full system oversight and management
+The live demo is on free hosting, so the first page can take up to a minute to open.
 
-### Authentication & Security
-- **User Registration & Login** with email/phone
-- **Google OAuth Integration** for seamless sign-in
-- **Password Reset** via email with SMTP support
-- **Session Management** with secure authentication
-- **Role-based Access Control** (User, Owner, Admin)
+## Screenshots
 
-### Garage Management
-- **List Parking Spaces** with detailed information
-- **Image Uploads** for garage listings
-- **Slot-based Booking System** with hourly rates
-- **Real-time Availability** checking
-- **Location & Amenity Details** (CCTV, Guard, Indoor/Outdoor)
+All names, numbers, garages and payments are made-up demo data.
 
-### Smart Booking System
-- **Time Slot Selection** with conflict prevention
-- **Date-based Booking** with availability calendar
-- **Vehicle Type Support** (Car, Bike, Bicycle)
-- **Transaction Management** with payment tracking
-- **Booking Confirmation** with detailed receipts
+### For drivers
 
-### Dashboard & Analytics
-- **Owner Dashboard** with earnings overview
-- **Booking History** for all user types
-- **Admin Panel** for complete system management
-- **User Management** with profile editing capabilities
-- **Parking List Management** with search functionality
+| Find a garage that is free at your time | Pick the hours like parking bays |
+|---|---|
+| ![Search results with the total price for three hours](docs/screenshots/find.png) | ![Booking page with three hours chosen](docs/screenshots/book.png) |
 
-### Advanced Search & Filtering
-- **Location-based Search** by division and area
-- **Filter by Amenities** (CCTV, Guard, Indoor)
-- **Price Range Filtering**
-- **Real-time Availability** updates
+A paid booking with its review, and the site on a phone:
 
-## Live Demo
+<p>
+  <img src="docs/screenshots/booking.png" alt="Paid booking with a receipt button and a review form" width="48%">
+  <img src="docs/screenshots/phone-home.png" alt="Home page on a phone" width="22%">
+  <img src="docs/screenshots/phone-book.png" alt="Choosing hours on a phone" width="22%">
+</p>
 
-**Try the live application:** [https://parkit-2arc.onrender.com](https://parkit-2arc.onrender.com)
+### For garage owners
 
-> **Note:** Hosted on Render's free tier - initial load may take up to 60 seconds if the server is idle.
+| Bookings and earnings | The week at a glance |
+|---|---|
+| ![Owner dashboard with earnings and upcoming bookings](docs/screenshots/owner-dashboard.png) | ![Calendar with free, paid and closed hours](docs/screenshots/owner-calendar.png) |
 
-### Demo Credentials
-- **Admin Access**: `admin@gmail.com` / `admin123`
-- **Regular User**: Sign up with Google or create a new account
+### For admins
 
-## Prerequisites
+| What needs attention | Every booking |
+|---|---|
+| ![Admin overview with waiting tasks and a chart of bookings](docs/screenshots/admin-home.png) | ![Searchable list of bookings](docs/screenshots/admin-bookings.png) |
 
-Ensure you have the following installed on your system:
+## Features
 
-### System Requirements
+### Drivers
 
-| Software | Version | Purpose |
-|----------|---------|---------|
-| **PHP** | 8.2+ | Backend runtime |
-| **Composer** | Latest | Dependency management |
-| **Node.js** | 18+ | Frontend build tools |
-| **Git** | Latest | Version control |
+- **Search by date and hours.** Only garages that are open and free at that time are shown, with the total price. Filter by area, price, place, guard and CC camera.
+- **See the garage first:** photos, a map, directions in Google Maps, and reviews from drivers who parked there.
+- **Pick hours, not a whole day.** Hours that are taken or closed can not be chosen, and the total updates at once.
+- **Pay online** with SSLCommerz, or type in a transaction ID when no payment gateway is set up. Unpaid hours are held for 30 minutes.
+- **Cancel for a full refund** until the first hour starts.
+- **Stay longer.** Add the next hour if it is still free, as a new booking.
+- **Book again** with the same vehicle and hours, print a receipt, and review the garage afterwards.
 
-### Installation Steps
+### Garage owners
 
-#### 1. Install Git
+- **List a garage** with photos, a pin on the map, opening hours and a price. An admin checks it before drivers can see it.
+- **Charge more when it is busy:** a separate price for Friday and Saturday, and one for busy hours.
+- **Dashboard:** upcoming, past and cancelled bookings, with the driver's phone number and car.
+- **Earnings** by month and by garage, what has been sent and what is still due, and a spreadsheet to download.
+- **Week calendar,** and closed days for up to 60 days at a time.
 
-**Windows:**
-```bash
-# Download from https://git-scm.com/download/win
-# Run installer with default settings
-```
+### Admins
 
-**Linux (Ubuntu/Debian):**
-```bash
-sudo apt update && sudo apt install git
-```
+- **Overview:** garages to approve, refunds to send, payments to check, and owners to pay.
+- **Garages:** check the identity documents, then approve, or turn down with a reason the owner can read.
+- **Bookings:** search, correct and delete, and tick off refunds.
+- **Payouts:** the amount due to each owner, with a reference for each payment sent.
+- **Users:** edit, suspend and delete accounts.
+- **Activity log** of what each admin changed.
 
-**macOS:**
-```bash
-# Install via Homebrew
-brew install git
-```
+### Booking rules
 
-#### 2. Install PHP 8.2+
+- Two drivers can not get the same hour, even when they book at the same moment.
+- A driver can have 3 unpaid bookings at most, and book up to one year ahead.
+- ParkIt keeps 10% of each booking. Change it with `COMMISSION_PERCENT`; earlier bookings keep their share.
+- When an owner changes the address, documents or payment details, or adds photos, the garage needs approval again.
+- A garage or owner can not be deleted while a booking, refund or payment is still open.
+- Refunds and payments to owners are sent by hand. ParkIt keeps track of them.
 
-**Windows:**
-```bash
-# Download from https://windows.php.net/download/
-# Extract to C:\php and add to PATH
-```
+## Run it locally
 
-**Linux (Ubuntu/Debian):**
+You need [Git](https://git-scm.com/downloads), PHP 8.4 or newer, [Composer](https://getcomposer.org/download/), and [Node.js](https://nodejs.org/en/download) 22.12 or newer.
+
+<details>
+<summary><strong>Install these on Ubuntu or Debian</strong></summary>
+
 ```bash
 sudo apt update
-sudo apt install php8.3 php8.3-cli php8.3-xml php8.3-sqlite3 \
-                 php8.3-mbstring php8.3-curl php8.3-zip php8.3-gd
+sudo apt install git composer php8.4-cli php8.4-xml php8.4-sqlite3 php8.4-mbstring php8.4-curl php8.4-zip
 ```
 
-**macOS:**
-```bash
-brew install php@8.3
-```
+If your system has a newer PHP, such as 8.5, change the number in the package names. `php -v` shows your version. Get Node.js from [nodejs.org](https://nodejs.org/en/download), because the packaged one is often too old.
 
-#### 3. Install Composer
-```bash
-# Visit https://getcomposer.org/download/
-# Follow installation instructions for your OS
-```
+</details>
 
-#### 4. Install Node.js and npm
-**Windows:**
-```bash
-# Download from https://nodejs.org/en/download/
-# Run installer with default settings
-```
-**Linux (Ubuntu/Debian):**
-```bash
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt install -y nodejs
-```
-**macOS:**
-```bash
-brew install node
-```
-#### 5. Verify Installations
-```bash
-git --version
-php -v
-composer --version
-node -v
-npm -v
-```
+<details>
+<summary><strong>Install these on Windows</strong></summary>
 
-## Quick Start
+1. Install [Git](https://git-scm.com/download/win) and [Node.js](https://nodejs.org/en/download) with the default settings.
+2. Download PHP from [windows.php.net](https://windows.php.net/download/), extract it to `C:\php` and add that folder to your `PATH`.
+3. In `C:\php`, copy `php.ini-development` to `php.ini`. Open it and remove the `;` in front of `extension_dir = "ext"` and these lines: `extension=curl`, `extension=fileinfo`, `extension=mbstring`, `extension=openssl`, `extension=pdo_sqlite`, `extension=sqlite3` and `extension=zip`.
+4. Run the [Composer installer](https://getcomposer.org/download/).
 
-### 1. Clone Repository
-```bash
-git clone https://github.com/your-username/ParkIt.git
-cd ParkIt
-```
+Use Git Bash for the commands below.
 
-### 2. Install Dependencies
-```bash
-# Install PHP dependencies
-composer install
+</details>
 
-# Install Node.js dependencies (optional)
-npm install
-```
+1. Download the project and its packages, and build the styles:
+   ```bash
+   git clone https://github.com/badhon495/ParkIt
+   cd ParkIt
+   composer install
+   npm install
+   npm run build
+   ```
 
-### 3. Environment Setup
-```bash
-# Copy environment file
-cp .env.example .env
+2. Create the settings file and its secret key:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-# Generate application key
-php artisan key:generate
-```
+3. Open `.env` and set these three lines. The email and password are for your own admin account:
+   ```env
+   DEMO_DATA=true
+   ADMIN_EMAIL=you@example.com
+   ADMIN_PASSWORD=choose-a-password
+   ```
 
-### 4. Database Configuration
+4. Create the database, fill it with demo data, and make the photos visible. Answer **Yes** when it asks to create the SQLite database:
+   ```bash
+   php artisan migrate --seed
+   php artisan storage:link
+   ```
 
-**Option A: SQLite (Recommended for development)**
-```bash
-# Database is already configured in .env
-# SQLite file is located at: database/database.sqlite
-```
+5. Start the site:
+   ```bash
+   php artisan serve
+   ```
 
-**Option B: PostgreSQL (Production)**
+6. Open [http://localhost:8000](http://localhost:8000).
+
+### Demo logins
+
+Everyone signs in at [/signin](http://localhost:8000/signin).
+
+| | Email | Password |
+|---|---|---|
+| Driver | `driver@parkit.test` | `parkit-demo` |
+| Garage owner | `owner@parkit.test` | `parkit-demo` |
+| Admin | your `ADMIN_EMAIL` | your `ADMIN_PASSWORD` |
+
+> [!WARNING]
+> Anyone can read the two demo passwords. Never use demo data on a site with real drivers and owners.
+
+### Later on
+
+- After downloading a new version, run `composer install`, `npm install`, `npm run build` and `php artisan migrate`.
+- Demo bookings are set around today. Run `php artisan db:seed` again to move them to the current dates.
+- To change the admin password, change `ADMIN_PASSWORD` in `.env` and run `php artisan db:seed`.
+- While editing styles or scripts, run `npm run dev` next to the server to see changes at once.
+- Photos can be up to 5 MB each, but PHP allows 2 MB by default. Set `upload_max_filesize=5M` and `post_max_size=64M` in `php.ini`.
+
+### If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| `could not find driver` | Install or enable the SQLite extension for PHP: `php8.4-sqlite3` on Ubuntu, `pdo_sqlite` on Windows |
+| `Vite manifest not found` | `npm install`, then `npm run build` |
+| `No application encryption key has been specified` | `php artisan key:generate` |
+| `no such table` or `no such column` | `php artisan migrate` |
+| Garage photos are missing | `php artisan storage:link` |
+| Port 8000 is in use | `php artisan serve --port=8001` |
+| Permission denied in `storage` (Linux, Mac) | `chmod -R u+rwX storage bootstrap/cache` |
+| A change in `.env` does nothing | `php artisan config:clear`, then restart the server |
+
+For anything else, read the end of `storage/logs/laravel.log`.
+
+To start over, run `php artisan migrate:fresh --seed`. **This deletes everything in the database.**
+
+## Optional services
+
+ParkIt runs without any of these. Add the settings to `.env` to switch one on.
+
+### Online payment
+
+Drivers pay through the SSLCommerz checkout. In sandbox mode no real money moves.
+
+1. Register a free [test store](https://developer.sslcommerz.com/registration/). The store ID and password arrive by email.
+2. Add them to `.env`:
+   ```env
+   SSLCOMMERZ_STORE_ID=your-store-id
+   SSLCOMMERZ_STORE_PASSWORD=your-store-password
+   SSLCOMMERZ_SANDBOX=true
+   ```
+
+To try it, book a garage, press **Pay**, choose **Mobile banking**, then **bKash**. The test page has **Success** and **Failed** buttons, and any OTP works.
+
+> [!IMPORTANT]
+> Without a store ID, drivers type in a transaction ID and nothing checks that it is real.
+
+### Email
+
+Password reset and email confirmation need a mail server. By default, emails are only written to `storage/logs/laravel.log`, and new accounts do not have to confirm their address. To send emails, set `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_FROM_ADDRESS` from your mail provider. There are no emails about bookings.
+
+### Google sign-in
+
+This works for people who already have an account with the same email.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** for a web application.
+2. Add `http://localhost:8000/auth/google/callback` as an authorized redirect URI. For a live site, use its own address.
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `.env`.
+
+### Photo storage
+
+Photos are kept on the server's own disk. To keep them on [Cloudinary](https://cloudinary.com/) instead, set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`. Identity documents are stored there as private files.
+
+### PostgreSQL
+
+Install the PHP extension `pdo_pgsql` and set these in `.env`:
+
 ```env
 DB_CONNECTION=pgsql
 DB_HOST=your-postgres-host
@@ -190,197 +238,40 @@ DB_USERNAME=your-username
 DB_PASSWORD=your-password
 ```
 
-### 5. Run Migrations
+## Deploying with Docker
+
+The `Dockerfile` builds everything and serves the site on port 10000. At each start the container updates the database and creates the admin account before it opens the site. It is written for [Render](https://render.com/), but does not depend on it.
+
+| Variable | Purpose |
+|---|---|
+| `APP_KEY` | Required. Get one with `php artisan key:generate --show`. Changing it later signs everyone out and breaks payments in progress |
+| `DB_CONNECTION`, `DB_HOST`, ... | Your database, as in [PostgreSQL](#postgresql) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Your admin account. The password goes back to this value at each start |
+| `APP_URL` | The public address, with `https`. Used for links in emails and the return from payment. Render sets this by itself |
+| `CLOUDINARY_...` | Needed on Render, which wipes its own disk at every deploy |
+| `SSLCOMMERZ_...`, `GOOGLE_...`, `MAIL_...` | The [optional services](#optional-services) |
+| `COMMISSION_PERCENT` | ParkIt's share of each booking. 10 if you leave it out |
+| `DEMO_DATA=true` | Adds the demo garages and accounts, and restores them at each start |
+
+Back up the database before you deploy a new version, because an update can remove old tables and columns.
+
+## Tests
+
 ```bash
-php artisan migrate
+php artisan test
 ```
 
-### 6. Start Development Server
-```bash
-# Backend server
-php artisan serve
-# Access at: http://localhost:8000
-
-# Frontend assets (optional)
-npm run dev
-# Vite server runs on: http://localhost:5173
-```
-
-## Email Configuration (Forgot Password)
-
-To enable the forgot password functionality, configure SMTP in your `.env` file:
-
-### Gmail SMTP Setup
-```env
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-app-password
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=your-email@gmail.com
-MAIL_FROM_NAME="ParkIt"
-```
-
-### Get Gmail App Password
-1. Visit [Google App Passwords](https://myaccount.google.com/apppasswords)
-2. Generate a new app password
-3. Use this password (not your regular Gmail password)
-
-### Other SMTP Providers
-- **SendGrid**: Configure with SendGrid SMTP settings
-- **Mailgun**: Use Mailgun SMTP credentials
-- **Amazon SES**: Set up AWS SES SMTP
-
-### Apply Configuration
-```bash
-php artisan config:cache
-php artisan config:clear
-```
-
-## Google OAuth Setup
-
-Enable Google Sign-In for seamless authentication:
-
-### 1. Create Google API Project
-1. Go to [Google Developers Console](https://console.developers.google.com/)
-2. Create a new project or select existing
-3. Enable **Google+ API** for your project
-
-### 2. Configure OAuth Credentials
-1. Navigate to **Credentials** → **Create Credentials** → **OAuth 2.0 Client IDs**
-2. Set **Application Type**: Web Application
-3. **Authorized JavaScript Origins**:
-   ```
-   http://localhost:8000
-   https://your-domain.com
-   ```
-4. **Authorized Redirect URIs**:
-   ```
-   http://localhost:8000/auth/google/callback
-   https://your-domain.com/auth/google/callback
-   ```
-
-### 3. Environment Configuration
-Add to your `.env` file:
-```env
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
-```
-
-### 4. Test Integration
-```bash
-# Clear config cache
-php artisan config:clear
-
-# Test Google login at
-# http://localhost:8000/signin → "Sign in with Google"
-```
-
-
-## Troubleshooting
-
-### Common Issues & Solutions
-
-#### Cache Path Error
-```bash
-# Clear all caches
-php artisan cache:clear
-php artisan config:clear
-php artisan view:clear
-php artisan route:clear
-```
-
-#### Permission Denied (Linux/macOS)
-```bash
-# Fix storage permissions
-sudo chmod -R 775 storage bootstrap/cache
-sudo chown -R www-data:www-data storage bootstrap/cache
-```
-
-#### Missing PHP Extensions
-```bash
-# Ubuntu/Debian
-sudo apt install php8.3-mbstring php8.3-xml php8.3-curl \
-                 php8.3-zip php8.3-sqlite3 php8.3-gd
-
-# macOS (Homebrew)
-brew install php@8.3
-```
-
-#### Composer Issues
-```bash
-# Clear Composer cache
-composer clear-cache
-composer install --no-cache
-
-# Update dependencies
-composer update
-```
-
-#### Database Migration Errors
-```bash
-# Fresh migration ( Deletes all data)
-php artisan migrate:fresh
-
-# Reset migrations
-php artisan migrate:reset
-php artisan migrate
-```
-
-#### Application Key Error
-```bash
-# Generate new key
-php artisan key:generate
-```
-
-#### Vite Build Issues
-```bash
-# Clear node modules
-rm -rf node_modules package-lock.json
-npm install
-
-# Build for production
-npm run build
-```
-
-### Performance Tips
-
-- **Enable caching** in production:
-  ```bash
-  php artisan config:cache
-  php artisan route:cache
-  php artisan view:cache
-  ```
-
-- **Optimize autoloader**:
-  ```bash
-  composer install --optimize-autoloader --no-dev
-  ```
-
-- **Use PostgreSQL** for production instead of SQLite
-
-### Getting Help
-
-1. **Check logs**: `storage/logs/laravel.log`
-2. **Enable debug mode**: Set `APP_DEBUG=true` in `.env`
-3. **Verify environment**: Run `php artisan about`
-4. **Database connection**: Run `php artisan migrate:status`
+The tests use a temporary database in memory, so your own data is not touched.
 
 ## Contributing
 
-We welcome contributions! Please follow these steps:
-
-1. **Fork** the repository
-2. **Create** a feature branch: `git checkout -b feature-name`
-3. **Commit** changes: `git commit -m 'Add feature'`
-4. **Push** to branch: `git push origin feature-name`
-5. **Submit** a Pull Request
+Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+Maps by [Leaflet](https://leafletjs.com/), with map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 ---
 

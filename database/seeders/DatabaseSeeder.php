@@ -2,22 +2,36 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Support\Contact;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
+    /** Creates the admin account from ADMIN_EMAIL and ADMIN_PASSWORD, or resets its password. The live server runs this at every start. */
     public function run(): void
     {
-        // User::factory(10)->create();
+        if (config('parkit.demo')) {
+            $this->call(DemoSeeder::class);
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        ['email' => $email, 'password' => $password] = config('parkit.admin');
+
+        if (! $email || ! $password) {
+            $this->command?->warn('Set ADMIN_EMAIL and ADMIN_PASSWORD to create the admin account.');
+
+            return;
+        }
+
+        $email = Contact::email($email);
+        $current = DB::table('users')->where('email', $email)->where('type', 'admin')->value('password');
+        if ($current && Hash::check($password, $current)) {
+            return; // A new hash of the same password would sign the admin out.
+        }
+        DB::table('users')->updateOrInsert(
+            ['email' => $email],
+            ['name' => 'Admin', 'type' => 'admin', 'password' => Hash::make($password), 'email_verified_at' => now()]
+        );
     }
 }
