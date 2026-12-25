@@ -3,11 +3,7 @@
 @section('content')
     <div class="wrap page">
         <div class="page-head"><h1>Bookings</h1></div>
-        <form class="search">
-            <x-field name="search_id" label="Booking ID" :value="request('search_id')" inputmode="numeric" />
-            <button class="button">Search</button>
-            @if (request()->filled('search_id'))<a class="button is-plain" href="{{ url()->current() }}">Clear</a>@endif
-        </form>
+        @include('partials.id_search', ['label' => 'Booking ID'])
         @if (request()->boolean('attention'))
             <p class="notice">Only bookings with a refund due or a high-risk payment to check. <a href="/admin/bookings">Show all</a></p>
         @elseif ($attention)

@@ -84,7 +84,7 @@ class OpenIssuesTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('documents/a.png', 'x');
         $owner = $this->makeUser('owner');
-        $garage = $this->makeGarage($owner, ['nid_photo' => 'documents/a.png', 'bill_photo_url' => 'https://res.cloudinary.com/demo/image/upload/v1/old.jpg']);
+        $garage = $this->makeGarage($owner, ['nid_photo' => 'documents/a.png', 'bill_photo' => 'https://res.cloudinary.com/demo/image/upload/v1/old.jpg']);
 
         $this->signedInAs($owner)->get("/admin/parking/{$garage}/nid_photo")->assertForbidden();
         $this->get("/edit-parking/{$garage}")->assertOk()->assertDontSee('Identity documents');
@@ -149,7 +149,7 @@ class OpenIssuesTest extends TestCase
         $this->useCloudinary();
         Http::fake(['*' => Http::response(['result' => 'ok'])]);
         $owner = $this->makeUser('owner');
-        $garage = $this->makeGarage($owner, ['nid_photo_url' => 'https://res.cloudinary.com/demo/image/upload/v1/parkit/nid_photos/old.jpg']);
+        $garage = $this->makeGarage($owner, ['nid_photo' => 'https://res.cloudinary.com/demo/image/upload/v1/parkit/nid_photos/old.jpg']);
         $this->signedInAs($owner)->post("/edit-parking/{$garage}/delete")->assertSessionHas('success');
         Http::assertSent(fn ($request) => $request['public_id'] === 'parkit/nid_photos/old');
     }

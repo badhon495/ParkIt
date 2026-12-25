@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Support\Garage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -282,5 +283,20 @@ class NewFeaturesTest extends TestCase
         $this->signedInAs($this->makeUser('admin'));
         $edit(['address' => 'House 3']); // An admin's own edit needs no check.
         $this->assertTrue($approved());
+    }
+
+    public function test_the_tidy_up_migration_keeps_old_documents_and_bookings(): void
+    {
+        $migration = require database_path('migrations/2026_12_25_000003_tidy_old_rows_and_unused_tables.php');
+        $migration->down();
+        DB::table('parking_details')->where('garage_id', $this->garage)
+            ->update(['nid_photo' => 'documents/new.png', 'nid_photo_url' => 'https://x.test/old.jpg', 'bill_photo_url' => 'https://x.test/bill.jpg']);
+        $id = $this->booking(['trxn' => null]);
+        $migration->up();
+
+        $garage = DB::table('parking_details')->where('garage_id', $this->garage)->first();
+        $this->assertSame(['documents/new.png', 'https://x.test/bill.jpg', null], [$garage->nid_photo, $garage->bill_photo, $garage->passport_photo]);
+        $this->assertSame('', DB::table('bookings')->where('booking_id', $id)->value('trxn'));
+        $this->assertFalse(Schema::hasTable('jobs'));
     }
 }

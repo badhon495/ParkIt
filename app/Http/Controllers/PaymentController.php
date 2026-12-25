@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Booking;
+use App\Support\Garage;
 use App\Support\SslCommerz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ class PaymentController extends Controller
                 return false;
             }
 
-            DB::table('parking_details')->where('garage_id', $booking->garage_id)->lockForUpdate()->first();
+            Garage::lock($booking->garage_id);
             $booking = DB::table('bookings')->where('booking_id', $booking->booking_id)->first();
             $known = $booking ? explode(', ', "{$booking->trxn}, {$booking->refund_ref}, {$booking->refunded_ref}") : [];
             if (! $booking || in_array($payment['bank_id'], $known, true)) {

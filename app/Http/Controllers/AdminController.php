@@ -10,11 +10,10 @@ class AdminController extends Controller
     public function overview()
     {
         $paid = fn () => DB::table('bookings')->where('trxn', '<>', '');
-        $month = $paid()->whereBetween('booking_date', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString().' 23:59:59'])
+        $month = $paid()->whereBetween('booking_date', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString()])
             ->selectRaw('count(*) as bookings, sum(total_cost) as total, sum(commission) as share')->first();
-        $days = $paid()->whereBetween('booking_date', [today()->subDays(13)->toDateString(), today()->toDateString().' 23:59:59'])
-            ->groupBy('booking_date')->selectRaw('booking_date, count(*) as bookings')->get()
-            ->groupBy(fn ($day) => substr($day->booking_date, 0, 10))->map->sum('bookings');
+        $days = $paid()->whereBetween('booking_date', [today()->subDays(13)->toDateString(), today()->toDateString()])
+            ->groupBy('booking_date')->selectRaw('booking_date, count(*) as bookings')->pluck('bookings', 'booking_date');
 
         return view('admin_overview', [
             'waiting' => [

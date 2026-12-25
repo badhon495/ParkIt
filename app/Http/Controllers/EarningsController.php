@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\AdminLog;
 use App\Support\Booking;
+use App\Support\Garage;
 use App\Support\Hours;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class EarningsController extends Controller
             // Soonest first. An unpaid hold belongs here even in the minutes after midnight.
             'upcoming' => Booking::active($query)->where(fn ($query) => $query->where('booking_date', '>=', today()->toDateString())->orWhere('trxn', ''))->orderBy('booking_date'),
             'past' => Booking::earned($query)->orderByDesc('booking_date'),
-            'ended' => $query->where(fn ($query) => $query->where('trxn', '')->orWhereNull('trxn'))
+            'ended' => $query->where('trxn', '')
                 ->where(fn ($query) => $query->where('bookings.created_at', '<=', $holdStart)->orWhereNull('bookings.created_at'))
                 ->orderByDesc('booking_date'),
         };
@@ -92,7 +93,7 @@ class EarningsController extends Controller
             $row(['Date', 'Hours', 'Area', 'Address', 'Vehicle', 'Paid by driver', 'ParkIt share', 'You get', 'Sent on', 'Reference']);
             foreach ($bookings->lazy() as $booking) {
                 $row([
-                    substr($booking->booking_date, 0, 10), Hours::label($booking->booked_slots), config("parkit.areas.$booking->area", $booking->area), $booking->location,
+                    $booking->booking_date, Hours::label($booking->booked_slots), config("parkit.areas.$booking->area", $booking->area), $booking->location,
                     $booking->vehicle_type, $booking->total_cost + 0, $booking->commission + 0, round($booking->total_cost - $booking->commission, 2),
                     substr((string) $booking->paid_out_at, 0, 10), $booking->payout_ref,
                 ]);
@@ -121,7 +122,7 @@ class EarningsController extends Controller
     {
         $data = $request->validateWithBag("garage{$garage_id}", ['reference' => 'required|string|max:100', 'amount' => 'required|numeric']);
         $paid = DB::transaction(function () use ($garage_id, $data) {
-            abort_if(! DB::table('parking_details')->where('garage_id', $garage_id)->lockForUpdate()->first(), 404);
+            abort_if(! Garage::lock($garage_id), 404);
             $due = Booking::payable(DB::table('bookings')->where('garage_id', $garage_id));
             // The admin sent the amount on the page. If more is due by now, or it was already recorded, marking it all would be wrong.
             if (! $due->exists() || abs($due->sum(DB::raw(self::SHARE)) - $data['amount']) > 0.001) {

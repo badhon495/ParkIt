@@ -14,3 +14,4 @@ storage/framework/**
 storage/logs/*
 !**/.gitignore
 *.pdf
+docs

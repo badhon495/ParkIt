@@ -3,11 +3,7 @@
 @section('content')
     <div class="wrap page">
         <div class="page-head"><h1>Users</h1></div>
-        <form class="search">
-            <x-field name="search_id" label="User ID" :value="request('search_id')" inputmode="numeric" />
-            <button class="button">Search</button>
-            @if (request()->filled('search_id'))<a class="button is-plain" href="{{ url()->current() }}">Clear</a>@endif
-        </form>
+        @include('partials.id_search', ['label' => 'User ID'])
         @if ($users->total() === 0)
             <p class="empty">No users found.</p>
         @else

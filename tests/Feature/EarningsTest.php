@@ -45,7 +45,7 @@ class EarningsTest extends TestCase
             'ended' => [
                 $this->book('2026-06-20', 11, ['trxn' => '', 'created_at' => now()->subMinutes(30)]),
                 $this->book('2026-06-21', 13, ['trxn' => '', 'cancelled_at' => now(), 'refund_ref' => 'R', 'created_at' => now()->subHour()]),
-                $this->book('2026-01-01', 17, ['trxn' => null, 'created_at' => null]),
+                $this->book('2026-01-01', 17, ['trxn' => '', 'created_at' => null]),
             ],
         ];
         $this->book('2026-06-14', 1000, ['garage_id' => $foreign = $this->makeGarage($this->makeUser('owner'))]);

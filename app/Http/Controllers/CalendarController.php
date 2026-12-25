@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Booking;
+use App\Support\Garage;
 use App\Support\Hours;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -28,16 +29,16 @@ class CalendarController extends Controller
 
         $booked = [];
         $bookings = Booking::active(DB::table('bookings'))->where('garage_id', $garage->garage_id)
-            ->whereBetween('booking_date', [$days->first(), $days->last().' 23:59:59'])->get();
+            ->whereBetween('booking_date', [$days->first(), $days->last()])->get();
         foreach ($bookings as $booking) {
             foreach (Hours::list($booking->booked_slots) as $hour) {
-                $booked[substr($booking->booking_date, 0, 10)][$hour] = $booking;
+                $booked[$booking->booking_date][$hour] = $booking;
             }
         }
         $open = Hours::list($garage->slots);
         $hours = collect($booked)->flatMap(fn ($day) => array_keys($day))->merge($open)->unique()->sort()->values();
         $closed = DB::table('closed_days')->where('garage_id', $garage->garage_id)->where('date', '>=', min(today()->toDateString(), $days->first()))
-            ->orderBy('date')->pluck('date')->map(fn ($date) => substr($date, 0, 10));
+            ->orderBy('date')->pluck('date');
 
         return view('owner_calendar', compact('garages', 'garage', 'week', 'days', 'hours', 'open', 'booked', 'closed'));
     }
@@ -58,11 +59,11 @@ class CalendarController extends Controller
 
         $dates = array_map(fn ($day) => $from->copy()->addDays($day)->toDateString(), range(0, $days - 1));
         $kept = DB::transaction(function () use ($garage_id, $dates) {
-            DB::table('parking_details')->where('garage_id', $garage_id)->lockForUpdate()->first(); // No booking can slip in meanwhile.
+            Garage::lock($garage_id); // No booking can slip in meanwhile.
             DB::table('closed_days')->insertOrIgnore(array_map(fn ($date) => ['garage_id' => $garage_id, 'date' => $date], $dates));
 
             return Booking::active(DB::table('bookings'))->where('garage_id', $garage_id)
-                ->whereBetween('booking_date', [$dates[0], end($dates).' 23:59:59'])->count();
+                ->whereBetween('booking_date', [$dates[0], end($dates)])->count();
         }, 5);
 
         return $this->back($garage_id, $data['from'], 'Closed to new bookings.'.($kept ? " Bookings already made on those days still stand: {$kept}." : ''));

@@ -26,10 +26,9 @@ class BookingDetailsController extends Controller
             ->where('garage_id', $garage_id)
             ->where('booking_date', '>=', today()->toDateString())
             ->get(['booking_date', 'booked_slots'])
-            ->groupBy(fn ($booking) => substr($booking->booking_date, 0, 10))
+            ->groupBy('booking_date')
             ->map(fn ($bookings) => $bookings->flatMap(fn ($booking) => Hours::list($booking->booked_slots))->values());
-        $closedDays = DB::table('closed_days')->where('garage_id', $garage_id)->where('date', '>=', today()->toDateString())
-            ->pluck('date')->map(fn ($date) => substr($date, 0, 10));
+        $closedDays = DB::table('closed_days')->where('garage_id', $garage_id)->where('date', '>=', today()->toDateString())->pluck('date');
 
         // Late in the day, when no open hour is left, start on tomorrow.
         $lastHour = max([-1, ...Hours::list($garage->slots)]);
@@ -91,12 +90,12 @@ class BookingDetailsController extends Controller
     {
         $booking = DB::table('bookings')->where('booking_id', $booking_id)->where('user_id', session('user_id'))->first();
         abort_if(! $booking, 404);
-        $garage = Garage::listed(DB::table('parking_details'))->where('garage_id', $booking->garage_id)->first();
+        $garage = Garage::findListed($booking->garage_id);
         $hour = $this->nextHour($booking, $garage);
         try {
             return $hour === null
                 ? back()->with('error', 'The next hour is not free any more.')
-                : $this->place($booking->garage_id, substr($booking->booking_date, 0, 10), [$hour], Arr::only((array) $booking, ['driver_name', 'driver_phone', 'vehicle_type', 'vehicle_model', 'vehicle_details']));
+                : $this->place($booking->garage_id, $booking->booking_date, [$hour], Arr::only((array) $booking, ['driver_name', 'driver_phone', 'vehicle_type', 'vehicle_model', 'vehicle_details']));
         } catch (ValidationException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -106,7 +105,7 @@ class BookingDetailsController extends Controller
     private function nextHour(object $booking, ?object $garage): ?int
     {
         $hour = max([-1, ...Hours::list($booking->booked_slots)]) + 1;
-        $date = substr($booking->booking_date, 0, 10);
+        $date = $booking->booking_date;
 
         return $garage && $booking->trxn && ! Booking::over($booking) && in_array($hour, Hours::list($garage->slots), true)
             && ! Garage::closedOn($garage->garage_id, $date) && ! in_array($hour, Booking::takenHours($garage->garage_id, $date), true) ? $hour : null;
@@ -177,7 +176,7 @@ class BookingDetailsController extends Controller
             abort_if(SslCommerz::enabled(), 404); // With a gateway, only the gateway can mark a booking paid.
             $data = $request->validate(['trxn' => 'required|string|max:100|not_in:0']);
             DB::transaction(function () use ($booking, $booking_id, $data) {
-                DB::table('parking_details')->where('garage_id', $booking->garage_id)->lockForUpdate()->first();
+                Garage::lock($booking->garage_id);
                 $booking = DB::table('bookings')->where('booking_id', $booking_id)->first(); // It may have been cancelled a moment ago.
                 abort_if(! $booking, 404);
                 if ($booking->paid_out_at) {
@@ -198,7 +197,7 @@ class BookingDetailsController extends Controller
             return redirect()->route('previous-parking')->with('success', 'Transaction ID saved.');
         }
 
-        $garage = Garage::listed(DB::table('parking_details'))->where('garage_id', $booking->garage_id)->first();
+        $garage = Garage::findListed($booking->garage_id);
         $nextHour = $this->nextHour($booking, $garage);
 
         return view('order_confirmation', [
@@ -228,7 +227,7 @@ class BookingDetailsController extends Controller
         $cancelled = DB::transaction(function () use ($booking_id) {
             $query = DB::table('bookings')->where('booking_id', $booking_id)->where('user_id', session('user_id'));
             abort_if(! $garageId = $query->value('garage_id'), 404);
-            DB::table('parking_details')->where('garage_id', $garageId)->lockForUpdate()->first(); // A second payment may be arriving.
+            Garage::lock($garageId); // A second payment may be arriving.
             $booking = $query->first();
 
             return $booking && Booking::cancellable($booking) && $query->update([
@@ -317,7 +316,7 @@ class BookingDetailsController extends Controller
         $data['trxn'] ??= ''; // New bookings start with '' too, and the unpaid limit looks for it.
         // Saving an old copy of the form would erase a payment that arrived after it was opened.
         $saved = $request->input('seen') == $booking->updated_at && DB::transaction(function () use ($booking, $data) {
-            DB::table('parking_details')->where('garage_id', $booking->garage_id)->lockForUpdate()->first();
+            Garage::lock($booking->garage_id);
             if ($data['trxn'] === '' && $booking->paid_out_at && ! array_key_exists('paid_out_at', $data)) {
                 throw ValidationException::withMessages(['trxn' => 'The owner has been sent the money for this booking, so it must stay paid.']);
             }
@@ -346,7 +345,7 @@ class BookingDetailsController extends Controller
         $booking = DB::table('bookings')->where('booking_id', $booking_id)->first();
         abort_if(! $booking, 404);
         // The conditions repeat in the delete, because a payment may arrive in between.
-        if (! DB::table('bookings')->where('booking_id', $booking_id)->where(fn ($query) => $query->where('trxn', '')->orWhereNull('trxn'))->whereNull('refund_ref')->delete()) {
+        if (! DB::table('bookings')->where('booking_id', $booking_id)->where('trxn', '')->whereNull('refund_ref')->delete()) {
             return back()->with('error', $booking->refund_ref
                 ? 'Send the refund and tick it off first. Deleting this booking would lose track of the money.'
                 : 'This booking is paid, so it stays on record. If the payment is not real, clear its transaction ID and save. Then you can delete it.');
@@ -359,7 +358,7 @@ class BookingDetailsController extends Controller
 
     private function findBookableGarage($garage_id): object
     {
-        $garage = Garage::listed(DB::table('parking_details'))->where('garage_id', $garage_id)->first();
+        $garage = Garage::findListed($garage_id);
         abort_if(! $garage, 404);
 
         return $garage;

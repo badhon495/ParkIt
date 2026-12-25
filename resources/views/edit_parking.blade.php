@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Edit garage')
 @section('content')
-    @php $images = json_decode($garage->images ?? '[]', true) ?: []; @endphp
+    @php $images = \App\Support\Garage::photos($garage); @endphp
     <div class="wrap page" style="max-width: 56rem">
         <h1>Edit garage {{ $garage->garage_id }}</h1>
         <p class="muted" style="margin-block: 0.75rem 2rem">
@@ -11,7 +11,7 @@
             <section class="section" style="margin-bottom: 2rem">
                 <h2>Identity documents</h2>
                 <p>
-                    @forelse (array_filter(['nid_photo' => 'NID', 'bill_photo' => 'Utility bill', 'passport_photo' => 'Passport'], fn ($document) => $garage->$document || $garage->{$document.'_url'}, ARRAY_FILTER_USE_KEY) as $document => $label)
+                    @forelse (array_filter(['nid_photo' => 'NID', 'bill_photo' => 'Utility bill', 'passport_photo' => 'Passport'], fn ($document) => $garage->$document, ARRAY_FILTER_USE_KEY) as $document => $label)
                         <a class="button is-plain" href="{{ route('admin.document', [$garage->garage_id, $document]) }}" target="_blank" rel="noopener">{{ $label }}</a>
                     @empty
                         None uploaded.
@@ -66,7 +66,7 @@
 
         <section class="section" style="margin-top: 3rem">
             <h2>Delete this garage</h2>
-            <p>This also deletes every booking made for it, including upcoming ones.</p>
+            <p>This also deletes its past bookings. You cannot delete it while it has upcoming bookings, refunds or unpaid earnings.</p>
             <form method="POST" action="{{ route('edit-parking.destroy', $garage->garage_id) }}" data-confirm="Delete this garage and all its bookings? This cannot be undone.">
                 @csrf
                 <button class="button is-danger">Delete garage</button>

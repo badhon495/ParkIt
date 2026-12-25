@@ -1,6 +1,6 @@
 # ParkIt: audit and improvement plan
 
-Audit of the whole codebase at commit `5e7ab36`. **Fixed** items are done on the `redesign-and-fixes` branch. **Open** items are not started, mostly because they need a product decision.
+Audit of the whole codebase at commit `5e7ab36`. **Fixed** items are done on the `redesign-and-fixes` branch. What is still open is listed under "Still open".
 
 ## Do these when you deploy
 
@@ -29,8 +29,8 @@ Old uploads and logs hold identity numbers, photos and bank details. The owner c
 | Session ID was kept after sign-in; sign-out worked by plain link | Fixed |
 | Deleted or demoted users kept access until they signed out | Fixed. The account is reloaded on each private page |
 | Known vulnerabilities in locked Composer and npm packages | Fixed. Both audits report none |
-| Sign-up and reset forms have no rate limit per visitor | Open. Needs trusted proxy settings for Render first, or all visitors share one limit |
-| Email addresses are not verified at sign-up | Open |
+| Sign-up and reset forms have no rate limit per visitor | Fixed. Ten tries a minute per visitor |
+| Email addresses are not verified at sign-up | Fixed. Applies once a mail server is set |
 
 ## Bugs
 
@@ -83,26 +83,17 @@ The old site had no working stylesheet base: Tailwind 3 commands under Tailwind 
 - Hours are shown as parking bays. A parked car means taken, stripes mean closed, a yellow car is your choice.
 - Pages work on phones, by keyboard, and with labels and errors beside each field.
 - Removed: the auto-playing slider, the "safety deposit" and "first in Bangladesh" claims, dead footer links, and a stock photo with a visible Dreamstime watermark.
-- The customer reviews are samples and are labelled that way on the page.
+- Reviews come from drivers who parked there. The demo data adds six.
 
-## Open: needs your decision
+## Still open
 
-1. **Payments marked high risk are accepted.** SSLCommerz flags some valid payments as risky. For real money, hold those for an admin to review.
-2. **Drivers cannot cancel a booking.** Needs a refund rule.
-3. **Admins cannot view identity documents.** They are now saved privately, but need an admin-only page to review them, and listings go live without approval.
+1. **No emails about bookings**, cancellations or reminders. Left out on request.
+2. **Refunds and payments to owners are sent by hand.** The site only keeps track of them.
+3. **Without SSLCommerz keys,** a typed transaction ID is not checked by anything.
 4. **Google sign-in only works for existing accounts.** Decide whether it should create one.
-5. **Only three areas and two divisions exist.** They are in `config/parkit.php`. Areas are not tied to a division.
-6. **Deleting a garage deletes its booking history,** including paid bookings. Nobody can do it while bookings or money are unsettled. (Deleting a driver now keeps their paid bookings.)
-
-## Open: technical
-
-1. Create smaller copies of uploaded garage photos. Originals up to 5 MB are shown in small slots. Needs the PHP GD extension.
-2. Configure trusted proxies for Render, then confirm links and assets use https.
-3. Render's free disk is temporary, so uploads can disappear on redeploy. Use S3-style storage.
-4. Replace the custom session login with Laravel's own `Auth`.
-5. Drop unused database parts: table `usr_user`, `bookings.tranx_id`, `parking_details.start_time` and `end_time`.
-6. Add a unique rule for phone numbers in the database, after cleaning up duplicates.
-7. Run the tests automatically on each push.
+5. **Six areas in two divisions.** The list is in `config/parkit.php`.
+6. **Photos on Render need Cloudinary keys.** Without them, every deploy wipes the uploads.
+7. **Old accounts may share a phone number.** New ones cannot. The database itself has no rule for it.
 
 ## Second pass: corner cases (24 December 2026)
 
@@ -112,7 +103,7 @@ Each item below was reproduced first, then fixed. `tests/Feature/CornerCaseTest.
 - Two people booking at the same moment never got the same hour, but on SQLite some of the losers saw a crash page. The booking is now retried.
 - Unpaid hours that were already over could still be paid for.
 - Payment notices were processed even with no gateway set up.
-- An owner could delete a garage, or their account, while drivers had paid for upcoming hours there. Admins still can.
+- An owner could delete a garage, or their account, while drivers had paid for upcoming hours there.
 - Admins had no way to mark a refund as sent.
 - A double click sent a form twice.
 - Late in the evening the booking page opened on a day with no hours left. It now opens on tomorrow.
@@ -179,8 +170,6 @@ Each bug was reproduced before it was fixed. `tests/Feature/CornerCaseTest.php` 
 
 ## Sixth pass: open issues (24 December 2026)
 
-This settles several points from the two "Open" lists above.
-
 - **Unpaid bookings:** a driver can have three at most. They can release hours early, which frees a place.
 - **High-risk payments** still confirm the booking, but admins see a warning until they tick that they checked it.
 - **Identity documents:** admins open them from the garage's edit page. Nobody else can.
@@ -188,14 +177,6 @@ This settles several points from the two "Open" lists above.
 - **Photos** go to Cloudinary when its keys are set, resized for the page. Identity documents go there as private files. Photo addresses saved by the live site keep working.
 - **Deployment:** a new Dockerfile on PHP 8.5. Rehearsed on a PostgreSQL database made by the `deploy` branch's own migrations. See "Deploying to Render" in the README.
 - **Tests** run on GitHub at every push, once this branch is there.
-
-Still open, because they need a decision or your data:
-
-1. Refund rule for drivers who cancel a paid booking.
-2. Whether an admin must approve new garages before drivers see them.
-3. Whether Google sign-in should create accounts.
-4. Email verification, which needs a working mail server.
-5. Unused database parts (`usr_user`, `bookings.tranx_id`, `start_time` and `end_time`) and duplicate phone numbers. Removing them deletes live data, so take a backup first.
 
 ## Seventh pass (24 December 2026)
 
@@ -221,11 +202,9 @@ Every feature was checked again. Each bug below failed a test before it was fixe
 
 ## Approval, email confirmation and refunds (24 December 2026)
 
-- **New garages** stay hidden until an admin opens them from the garage list, checks the documents and approves them. Existing garages count as approved. An approved garage stays approved when its owner edits it.
+- **New garages** stay hidden until an admin opens them from the garage list, checks the documents and approves them. Existing garages count as approved.
 - **Email confirmation:** a new account, or one with a changed email, must open an emailed link before it can book or list. It applies only when `MAIL_MAILER` is something other than `log`. Existing accounts count as confirmed.
 - **Cancelling a paid booking** gives a full refund until the first hour starts. The hours are free at once, and admins see "Refund due". Sending the money through SSLCommerz is still done by hand.
-
-This settles points 1, 2 and 4 of the open list in the sixth pass.
 
 ## Owner earnings and payouts (25 December 2026)
 
@@ -274,3 +253,11 @@ This settles points 1, 2 and 4 of the open list in the sixth pass.
 - A suspended person can sign in, but only to see and cancel their own bookings.
 - Tested on PostgreSQL with simultaneous requests: closing a day against new bookings, and several people taking the same next hour.
 
+## Removing old code (25 December 2026)
+
+- Migration `2026_12_25_000003` converts rows from the first version once, so the code no longer handles two forms: links to identity documents move into the normal document columns, and an unpaid booking always has an empty transaction ID.
+- Dropped Laravel's three queue tables. Nothing runs in the background. Add them back with `php artisan make:queue-table` if that changes.
+- Looking up a garage, locking it and reading its photo list are now one function each in `Garage`, instead of the same line in up to nine places.
+- Searching by date now uses the date index: 0.06 seconds instead of 0.19 with 200,000 bookings.
+- Removed starter-kit scripts from `composer.json`, and lines in `.env.example` that repeated Laravel's defaults. The effective settings were compared before and after.
+- Every style rule was checked against every page: none is unused.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Garage;
 use App\Support\Photos;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -105,9 +106,8 @@ class SaveParkingRequest extends FormRequest
             'updated_at' => now(),
         ];
 
-        foreach (['nid_photo', 'bill_photo', 'passport_photo'] as $document) {
+        foreach (Garage::DOCUMENTS as $document) {
             if ($this->hasFile($document)) {
-                $columns[$document.'_url'] = null;
                 $columns[$document] = Photos::store($this->file($document), $document, private: true);
             }
         }

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class Garage
 {
-    /** Private photos. The first version of the site kept them in columns with the same names ending in _url. */
+    /** Private photos, one column each. */
     public const DOCUMENTS = ['nid_photo', 'bill_photo', 'passport_photo'];
 
     /** What an admin checked before approving. A change to any of these needs a new check. */
@@ -25,30 +25,46 @@ class Garage
             }
         }
 
-        return (bool) array_diff(json_decode($columns['images'] ?? '[]', true), json_decode($garage->images ?? '[]', true));
+        return (bool) array_diff(json_decode($columns['images'] ?? '[]', true), self::photos($garage));
     }
 
     /** @return array<string, ?string> */
     public static function documents(object $garage): array
     {
-        return array_intersect_key((array) $garage, array_flip([...self::DOCUMENTS, ...array_map(fn ($document) => $document.'_url', self::DOCUMENTS)]));
+        return array_intersect_key((array) $garage, array_flip(self::DOCUMENTS));
+    }
+
+    /** @return list<string> */
+    public static function photos(object $garage): array
+    {
+        return json_decode($garage->images ?? '[]', true) ?: [];
     }
 
     /** Removes a leaving owner's personal details and photos. The garage itself stays, because drivers' past bookings point to it. */
     public static function forgetOwner(int|string $userId): void
     {
         $garages = DB::table('parking_details')->where('usr_id', $userId)->get();
-        DB::table('parking_details')->where('usr_id', $userId)->update([
-            ...array_fill_keys(['nid', 'utility_bill', 'passport', 'alt_name', 'alt_phone', 'payment_method', 'bank_details', 'images'], null),
-            ...($garages->isEmpty() ? [] : array_map(fn () => null, self::documents($garages->first()))),
-        ]);
-        DB::afterCommit(fn () => $garages->each(fn ($garage) => Photos::delete([...array_values(self::documents($garage)), ...json_decode($garage->images ?? '[]', true)])));
+        DB::table('parking_details')->where('usr_id', $userId)
+            ->update(array_fill_keys(['nid', 'utility_bill', 'passport', 'alt_name', 'alt_phone', 'payment_method', 'bank_details', 'images', ...self::DOCUMENTS], null));
+        DB::afterCommit(fn () => $garages->each(fn ($garage) => Photos::delete([...array_values(self::documents($garage)), ...self::photos($garage)])));
     }
 
     /** Limits a garages query to the ones drivers can see and book. */
     public static function listed(Builder $query): Builder
     {
         return $query->where('approved', true)->whereIn('usr_id', DB::table('users')->select('id')->whereNull('suspended_at'));
+    }
+
+    /** The garage, if drivers can see and book it. */
+    public static function findListed(int|string $id): ?object
+    {
+        return self::listed(DB::table('parking_details'))->where('garage_id', $id)->first();
+    }
+
+    /** Makes other changes to this garage and its bookings wait until the transaction ends. */
+    public static function lock(int|string $id): ?object
+    {
+        return DB::table('parking_details')->where('garage_id', $id)->lockForUpdate()->first();
     }
 
     /**
@@ -64,7 +80,7 @@ class Garage
         }
         if ($date) {
             $query->whereNotIn('garage_id', DB::table('closed_days')->select('garage_id')->where('date', $date));
-            $query->whereIntegerNotInRaw('garage_id', Booking::active(DB::table('bookings'))->whereDate('booking_date', $date)
+            $query->whereIntegerNotInRaw('garage_id', Booking::active(DB::table('bookings'))->where('booking_date', $date)
                 ->get(['garage_id', 'booked_slots'])
                 ->filter(fn ($booking) => array_intersect($hours, Hours::list($booking->booked_slots)))
                 ->pluck('garage_id')->unique()->all());

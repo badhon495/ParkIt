@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Book a garage')
 @section('content')
-    @php $images = json_decode($garage->images ?? '[]', true) ?: []; @endphp
+    @php $images = \App\Support\Garage::photos($garage); @endphp
     <div class="wrap page">
         <div class="page-head">
             <h1>{{ config("parkit.areas.$garage->area", $garage->area) }}, {{ $garage->division }}</h1>

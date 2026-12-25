@@ -23,7 +23,7 @@ class EditParkingController extends Controller
     public function update(SaveParkingRequest $request, $garage_id)
     {
         $garage = $this->findGarage($garage_id);
-        $columns = $request->columns(json_decode($garage->images ?? '[]', true));
+        $columns = $request->columns(Garage::photos($garage));
 
         $recheck = false;
         if (session('user_type') !== 'admin') {
@@ -46,7 +46,7 @@ class EditParkingController extends Controller
     public function removeImages(Request $request, $garage_id)
     {
         $garage = $this->findGarage($garage_id);
-        $images = json_decode($garage->images ?? '[]', true);
+        $images = Garage::photos($garage);
 
         // Only paths this garage already holds; the submitted ones are not trusted.
         $selected = array_intersect($images, array_filter((array) $request->input('images', []), 'is_string'));
@@ -87,17 +87,16 @@ class EditParkingController extends Controller
     public function document($garage_id, string $document)
     {
         $garage = $this->findGarage($garage_id);
-        $file = $garage->$document ?: $garage->{$document.'_url'};
-        abort_if(! $file, 404);
+        abort_if(! $garage->$document, 404);
 
-        return Photos::document($file);
+        return Photos::document($garage->$document);
     }
 
     public function destroy($garage_id)
     {
         $garage = $this->findGarage($garage_id);
         $deleted = DB::transaction(function () use ($garage_id) {
-            DB::table('parking_details')->where('garage_id', $garage_id)->lockForUpdate()->first(); // No booking can slip in meanwhile.
+            Garage::lock($garage_id); // No booking can slip in meanwhile.
             if (Booking::owed([$garage_id])) {
                 return false;
             }
@@ -112,8 +111,7 @@ class EditParkingController extends Controller
         }
 
         AdminLog::add("Deleted garage {$garage_id} and its bookings");
-        Photos::delete(json_decode($garage->images ?? '[]', true));
-        Photos::delete(Garage::documents($garage));
+        Photos::delete([...Garage::photos($garage), ...array_values(Garage::documents($garage))]);
 
         return redirect()->route($this->listRoute())->with('success', 'Garage and its bookings deleted.');
     }

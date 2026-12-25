@@ -33,7 +33,7 @@ class Booking
     public static function forgetDriver(int|string $userId): void
     {
         $bookings = fn () => DB::table('bookings')->where('user_id', $userId);
-        $bookings()->where(fn ($query) => $query->where('trxn', '')->orWhereNull('trxn'))->whereNull('refund_ref')->whereNull('refunded_ref')->delete();
+        $bookings()->where('trxn', '')->whereNull('refund_ref')->whereNull('refunded_ref')->delete();
         $bookings()->update([
             'driver_name' => 'Deleted account', 'owner_name' => 'Deleted account',
             'driver_phone' => null, 'owner_phone' => null, 'vehicle_model' => null, 'vehicle_details' => null, 'updated_at' => now(),
@@ -79,10 +79,10 @@ class Booking
         if ($booking->cancelled_at || ! self::expired($booking)) {
             return (bool) $booking->cancelled_at;
         }
-        $garage = Garage::listed(DB::table('parking_details'))->where('garage_id', $booking->garage_id)->first();
+        $garage = Garage::findListed($booking->garage_id);
 
         return self::over($booking) || self::rebooked($booking) || ! $garage
-            || Garage::closedOn($booking->garage_id, substr($booking->booking_date, 0, 10))
+            || Garage::closedOn($booking->garage_id, $booking->booking_date)
             || array_diff(Hours::list($booking->booked_slots), Hours::list($garage->slots));
     }
 
@@ -91,7 +91,7 @@ class Booking
     {
         return (bool) array_intersect(
             Hours::list($booking->booked_slots),
-            self::takenHours($booking->garage_id, substr($booking->booking_date, 0, 10), $booking->booking_id)
+            self::takenHours($booking->garage_id, $booking->booking_date, $booking->booking_id)
         );
     }
 
@@ -115,7 +115,7 @@ class Booking
     {
         return self::active(DB::table('bookings'))
             ->where('garage_id', $garageId)
-            ->whereDate('booking_date', $date)
+            ->where('booking_date', $date)
             ->when($except, fn ($query) => $query->where('booking_id', '<>', $except))
             ->pluck('booked_slots')
             ->flatMap(fn ($slots) => Hours::list($slots))
