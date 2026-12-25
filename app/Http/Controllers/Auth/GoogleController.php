@@ -3,72 +3,47 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\SigninController;
 use App\Models\User;
-use Laravel\Socialite\Facades\Socialite;
+use App\Support\Contact;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Laravel\Socialite\Facades\Socialite;
 
 class GoogleController extends Controller
 {
     public function redirectToGoogle()
     {
+        abort_unless(config('services.google.client_id'), 404);
+
         return Socialite::driver('google')->redirect();
     }
 
     public function handleGoogleCallback()
     {
+        abort_unless(config('services.google.client_id'), 404);
+
         try {
             $googleUser = Socialite::driver('google')->user();
         } catch (\Exception $e) {
-            return redirect('/signin')->with('error', 'Google authentication failed.');
+            report($e);
+
+            return redirect('/signin')->with('error', 'Google sign-in did not finish. Try again, or use your password.');
         }
 
-        $user = DB::table('users')->where('email', $googleUser->getEmail())->first();
+        $user = DB::table('users')->where('email', Contact::email($googleUser->getEmail()))->first();
 
-        if (!$user) {
-            // User does not exist, show error
-            return redirect('/signup')->with('error', 'No account found for this Google email. Please sign up first.');
+        if (! $user) {
+            return redirect('/signup')->with('error', 'No account uses this Google email yet. Create one below.');
         }
 
-        // Log in user (set session)
-        session(['user_id' => $user->id]);
-        session(['user_name' => $user->name]);
-        session(['user_type' => $user->type ?? 'user']);
-        session(['user_phone' => $user->phone ?? '']);
-        session(['user_email' => $user->email]);
-
-        return redirect('/')->with('success', 'Logged in with Google!');
-    }
-
-    public function handleGoogleSignup()
-    {
-        try {
-            $googleUser = Socialite::driver('google')->user();
-        } catch (\Exception $e) {
-            return redirect('/signup')->with('error', 'Google authentication failed.');
+        if (User::mustConfirm($user)) {
+            // Google proves who owns the address. Whoever signed up with it before may be someone else, so their password stops working.
+            DB::table('users')->where('id', $user->id)->update(['email_verified_at' => now(), 'password' => Hash::make(Str::random(40))]);
+            $user = DB::table('users')->find($user->id);
         }
 
-        $user = DB::table('users')->where('email', $googleUser->getEmail())->first();
-        if ($user) {
-            return redirect('/signin')->with('error', 'User already exists. Please log in with Google.');
-        }
-        // Create user with Google info, no password/phone
-        $userId = DB::table('users')->insertGetId([
-            'name' => $googleUser->getName() ?? $googleUser->getNickname() ?? 'Google User',
-            'email' => $googleUser->getEmail(),
-            'password' => '',
-            'type' => 'user',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        // Log in user
-        session(['user_id' => $userId]);
-        session(['user_name' => $googleUser->getName() ?? $googleUser->getNickname() ?? 'Google User']);
-        session(['user_type' => 'user']);
-        session(['user_phone' => '']);
-        session(['user_email' => $googleUser->getEmail()]);
-        return redirect('/')->with('success', 'Account created and logged in with Google!');
+        return SigninController::start($user);
     }
 }

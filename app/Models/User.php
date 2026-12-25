@@ -2,49 +2,35 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/** Only the password reset and the email confirmation use this model. Everything else reads the users table directly. */
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'phone',
-        'type',
-    ];
+    public const SUSPENDED = 'Your account is suspended. You can still see and cancel your bookings. To ask why, call ';
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+    protected $hidden = ['password', 'remember_token'];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return ['password' => 'hashed'];
+    }
+
+    /** Whether this account still has to open the link we emailed. With no mail server set up, nobody could, so nobody has to. */
+    public static function mustConfirm(object $user): bool
+    {
+        return config('mail.default') !== 'log' && ! $user->email_verified_at;
+    }
+
+    public static function sendConfirmation(int $id): bool
+    {
+        return rescue(function () use ($id) {
+            self::findOrFail($id)->sendEmailVerificationNotification();
+
+            return true;
+        }, false);
     }
 }

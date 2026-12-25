@@ -2,38 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Support\Contact;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 
 class SignupController extends Controller
 {
+    public function showForm()
+    {
+        return session('user_id') ? redirect('/') : view('signup');
+    }
+
     public function register(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $request->merge(['email' => Contact::email($request->email), 'phone' => Contact::phone($request->phone)]);
+        $data = $request->validate([
             'name' => 'required|string|max:100',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', Contact::PHONE_RULE, 'unique:users,phone'],
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:6|confirmed',
-            'type' => 'required|in:user,owner,admin',
+            'password' => 'required|string|min:8|confirmed',
+            'type' => 'required|in:user,owner',
         ]);
 
-        if ($validator->fails()) {
-            return redirect('/signup')
-                ->withErrors($validator)
-                ->withInput();
+        $id = DB::table('users')->insertGetId([
+            ...$data,
+            'password' => Hash::make($data['password']),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if (User::mustConfirm(DB::table('users')->find($id))) {
+            User::sendConfirmation($id); // If this fails, the page they see after signing in can send another.
+
+            return redirect('/signin')->with('success', "Account created. Open the link we sent to {$data['email']}, then sign in.");
         }
 
-        DB::table('users')->insert([
-            'name' => $request->input('name'),
-            'phone' => $request->input('phone'),
-            'email' => $request->input('email'),
-            'password' => Hash::make($request->input('password')),
-            'type' => $request->input('type'),
-        ]);
-
-        // Redirect back to signup with success message
-        return redirect('/signup')->with('success', 'Signup completed! Redirecting to login...');
+        return redirect('/signin')->with('success', 'Account created. Sign in to continue.');
     }
 }

@@ -1,49 +1,20 @@
-# Stage 1: Build assets with Node
-FROM node:20 AS nodebuild
+# Styles and scripts
+FROM node:24-alpine AS assets
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
-COPY resources/ resources/
+RUN npm ci
 COPY vite.config.js ./
+COPY resources resources
 RUN npm run build
 
-# Stage 2: Composer and PHP
-FROM richarvey/nginx-php-fpm:latest
-
-COPY . .
-# Copy built assets from nodebuild stage
-COPY --from=nodebuild /app/public/build ./public/build
-
-# Image config
-ENV SKIP_COMPOSER=1
-ENV WEBROOT=/var/www/html/public
-ENV PHP_ERRORS_STDERR=1
-ENV RUN_SCRIPTS=1
-ENV REAL_IP_HEADER=1
-
-# Laravel config
-ENV APP_ENV=production
-ENV APP_DEBUG=false
-ENV LOG_CHANNEL=stderr
-
-# Ensure storage directories exist and have proper permissions
-RUN mkdir -p storage/logs storage/framework/cache storage/framework/sessions storage/framework/views \
-    && chmod -R 775 storage bootstrap/cache
-
-# Render.com specific settings - bind to 0.0.0.0:10000
-ENV PORT=10000
-ENV HOST=0.0.0.0
-# Set Nginx to listen on the specified port
-RUN sed -i 's/listen 80;/listen ${PORT};/g' /etc/nginx/sites-available/default.conf
-# Set Laravel to use the PORT from environment
-ENV APP_URL=http://0.0.0.0:10000
-
-# Allow composer to run as root
-ENV COMPOSER_ALLOW_SUPERUSER=1
-
-# Expose the port that the application will run on
+FROM serversideup/php:8.5-fpm-nginx
+# Render sends visitors to port 10000 unless told otherwise.
+ENV NGINX_HTTP_PORT=10000 PHP_OPCACHE_ENABLE=1 PHP_UPLOAD_MAX_FILE_SIZE=5M PHP_POST_MAX_SIZE=64M \
+    APP_NAME=ParkIt APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr
 EXPOSE 10000
-
-CMD ["/start.sh"]
-
-# https://github.com/codingnninja/laravel-render-template
+COPY --chmod=755 docker-start.sh /etc/entrypoint.d/60-parkit.sh
+COPY --chown=www-data:www-data composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --no-progress
+COPY --chown=www-data:www-data . .
+COPY --from=assets --chown=www-data:www-data /app/public/build public/build
+RUN composer dump-autoload --optimize --no-dev

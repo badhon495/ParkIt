@@ -1,167 +1,53 @@
 @extends('layouts.app')
-@section('title', 'ParkIt | Find Parking')
+@section('title', 'Find parking')
 @section('content')
-    <main>
-        <h1 class="text-center">Choose Your Garage Location</h1>
-        
-        <!-- Search Filters -->
-        <form method="GET" action="/find-parking">
-        <div class="search-filters" style="padding:1.5rem 1rem;">
-            <div class="filters-grid" style="display:flex;flex-wrap:wrap;gap:1.5rem 2.5rem;justify-content:center;align-items:center;">
-                <div style="min-width:180px;">
-                    <select class="filter-select" name="division">
-                        <option value="">District</option>
-                        <option value="Dhaka" {{ (isset($filters['division']) && $filters['division']=='Dhaka') ? 'selected' : '' }}>Dhaka</option>
-                        <option value="Chittagong" {{ (isset($filters['division']) && $filters['division']=='Chittagong') ? 'selected' : '' }}>Chittagong</option>
-                    </select>
-                </div>
-                <div style="min-width:180px;">
-                    <select class="filter-select" name="area">
-                        <option value="">Area</option>
-                        <option value="adabor" {{ (isset($filters['area']) && $filters['area']=='adabor') ? 'selected' : '' }}>Adabor</option>
-                        <option value="badda" {{ (isset($filters['area']) && $filters['area']=='badda') ? 'selected' : '' }}>Badda</option>
-                        <option value="mohakhali" {{ (isset($filters['area']) && $filters['area']=='mohakhali') ? 'selected' : '' }}>Mohakhali</option>
-                    </select>
-                </div>
-                <div style="min-width:180px;">
-                    <select class="filter-select" name="vehicle">
-                        <option value="">Vehicle</option>
-                        <option value="car" {{ (isset($filters['vehicle']) && $filters['vehicle']=='car') ? 'selected' : '' }}>Car</option>
-                        <option value="bike" {{ (isset($filters['vehicle']) && $filters['vehicle']=='bike') ? 'selected' : '' }}>Bike</option>
-                        <option value="bicycle" {{ (isset($filters['vehicle']) && $filters['vehicle']=='bicycle') ? 'selected' : '' }}>Bicycle</option>
-                    </select>
-                </div>
-                <div style="min-width:180px;">
-                    <select class="filter-select" name="price_range">
-                        <option value="">Price Range</option>
-                        <option value="4" {{ (isset($filters['price_range']) && $filters['price_range']=='4') ? 'selected' : '' }}>Less than 100</option>
-                        <option value="1" {{ (isset($filters['price_range']) && $filters['price_range']=='1') ? 'selected' : '' }}>100-200</option>
-                        <option value="2" {{ (isset($filters['price_range']) && $filters['price_range']=='2') ? 'selected' : '' }}>200-300</option>
-                        <option value="3" {{ (isset($filters['price_range']) && $filters['price_range']=='3') ? 'selected' : '' }}>300-400</option>
-                        <option value="5" {{ (isset($filters['price_range']) && $filters['price_range']=='5') ? 'selected' : '' }}>More than 500</option>
-                    </select>
-                </div>
-                <div style="min-width:180px;">
-                    <select class="filter-select" name="guard">
-                        <option value="">Guard</option>
-                        <option value="1" {{ (isset($filters['guard']) && $filters['guard']=='1') ? 'selected' : '' }}>Yes</option>
-                        <option value="0" {{ (isset($filters['guard']) && $filters['guard']=='0') ? 'selected' : '' }}>No</option>
-                    </select>
-                </div>
-                <div style="min-width:180px;">
-                    <select class="filter-select" name="place_type">
-                        <option value="">Place Type</option>
-                        <option value="residential" {{ (isset($filters['place_type']) && $filters['place_type']=='residential') ? 'selected' : '' }}>Residential</option>
-                        <option value="market" {{ (isset($filters['place_type']) && $filters['place_type']=='market') ? 'selected' : '' }}>Market</option>
-                    </select>
-                </div>
-                <div style="min-width:180px;">
-                    <select class="filter-select" name="cc_camera">
-                        <option value="">CC Camera</option>
-                        <option value="1" {{ (isset($filters['cc_camera']) && $filters['cc_camera']=='1') ? 'selected' : '' }}>Yes</option>
-                        <option value="0" {{ (isset($filters['cc_camera']) && $filters['cc_camera']=='0') ? 'selected' : '' }}>No</option>
-                    </select>
-                </div>
-            </div>
-            <div style="display: flex; justify-content: center; margin-top: 1.5rem;">
-                <button class="search-button" type="submit">Search</button>
-            </div>
-        </div>
+    <div class="wrap page">
+        <h1>Find parking</h1>
+        <form class="filters" style="margin-block: 1.5rem 2.5rem">
+            <x-field name="division" label="Division" :value="$filters['division'] ?? ''" :options="config('parkit.divisions')" empty="Any" />
+            <x-field name="area" label="Area" :value="$filters['area'] ?? ''" :options="config('parkit.areas_by_division')" empty="Any" />
+            <x-field name="price_range" label="Rent per hour" :value="$filters['price_range'] ?? ''" :options="array_map(fn ($range) => $range[0], \App\Http\Controllers\FindParkingController::PRICE_RANGES)" empty="Any" />
+            <x-field name="place_type" label="Place" :value="$filters['place_type'] ?? ''" :options="config('parkit.place_types')" empty="Any" />
+            <x-field name="guard" label="Guard" :value="$filters['guard'] ?? ''" :options="['1' => 'Yes', '0' => 'No']" empty="Any" />
+            <x-field name="cc_camera" label="CC camera" :value="$filters['cc_camera'] ?? ''" :options="['1' => 'Yes', '0' => 'No']" empty="Any" />
+            <x-field name="date" label="Date" type="date" :value="$filters['date'] ?? ''" min="{{ today()->toDateString() }}" max="{{ today()->addYear()->toDateString() }}" />
+            <x-field name="from" label="From" :value="$filters['from'] ?? ''" :options="array_map(fn ($hour) => sprintf('%02d:00', $hour), range(0, 23))" empty="Any time" />
+            <x-field name="to" label="Until" :value="$filters['to'] ?? ''" :options="array_combine(range(1, 24), array_map(fn ($hour) => sprintf('%02d:00', $hour), range(1, 24)))" empty="One hour" />
+            <button class="button">Search</button>
         </form>
-        
-        <!-- Page Size -->
-        <div class="page-size">
-            <span>Page Size:</span>
-            <select class="page-size-select">
-                <option value="6">6</option>
-                <option value="12">12</option>
-                <option value="24">24</option>
-            </select>
-        </div>
-        
-        <!-- Results Table -->
-        <div class="results-table">
-            <table>
-                <thead>
-                    <tr>
-                        <th>
-                            <div class="sortable">
-                                SL
-                            </div>
-                        </th>
-                        <th>
-                            <div class="sortable">
-                                Image
-                            </div>
-                        </th>
-                        <th>
-                            <div class="sortable">
-                                Rent
-                            </div>
-                        </th>
-                        <th>
-                            Place Type
-                        </th>
-                        <th>
-                            <div class="sortable">
-                                Area
-                            </div>
-                        </th>
-                        <th>
-                            <div class="sortable">
-                                CC Camera
-                            </div>
-                        </th>
-                        <th>
-                            <div class="sortable">
-                                Guard
-                            </div>
-                        </th>
-                        <th>
-                            <div class="sortable">
-                                Book
-                            </div>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($garages as $i => $garage)
-                        <tr>
-                            <td>{{ $i + 1 }}</td>
-                            <td>
-                                @php
-                                    $images = $garage->images ? json_decode($garage->images, true) : [];
-                                    $firstImage = !empty($images) ? $images[0] : null;
-                                @endphp
-                                @if($firstImage)
-                                    <img src="{{ filter_var($firstImage, FILTER_VALIDATE_URL) ? $firstImage : asset('storage/' . $firstImage) }}" alt="Garage Image" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">
-                                @else
-                                    <span style="color:#888;">No Image</span>
-                                @endif
-                            </td>
-                            <td>{{ $garage->rent ?? '-' }}</td>
-                            <td>{{ ucfirst($garage->parking_type) }}</td>
-                            <td>{{ ucfirst($garage->area) }}</td>
-                            <td>{{ $garage->camera ? 'Yes' : 'No' }}</td>
-                            <td>{{ $garage->guard ? 'Yes' : 'No' }}</td>
-                            <td>
-                                <a href="/booking-details/{{ $garage->garage_id }}">
-                                    <button class="details-button">Details</button>
-                                </a>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" style="text-align:center;">No garages found.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="call-to-action">
-            <h2>Questions about garage booking?</h2>
-            <p>Call 01533024242</p>
-        </div>
-    </main>
+
+        @if ($garages->total() === 0)
+            <div class="empty">
+                <p>No garages match {{ $filters ? 'these filters' : 'yet' }}.</p>
+                @if ($filters)<a class="button is-plain" href="/find-parking">Clear filters</a>@endif
+            </div>
+        @else
+            <p role="status">{{ $garages->total() }} {{ Str::plural('garage', $garages->total()) }}@if ($time['hours']) {{ $time['date'] ? 'free' : 'open' }} {{ \App\Support\Hours::label(json_encode($time['hours'])) }}@endif{{ $time['date'] ? ' on '.\Illuminate\Support\Carbon::parse($time['date'])->format('D j M') : '' }}</p>
+            <ul class="results">
+                @foreach ($garages as $garage)
+                    <li class="result">
+                        <x-garage-photo :images="$garage->images" />
+                        <div>
+                            <h2>{{ config("parkit.areas.$garage->area", $garage->area) }}</h2>
+                            <p class="muted">{{ $garage->division }}, {{ $garage->parking_type }}</p>
+                            <x-rating :rating="$ratings[$garage->garage_id] ?? null" />
+                        </div>
+                        <div class="hours">
+                            <p>@include('partials.features')</p>
+                            <p class="muted">Open {{ \App\Support\Hours::label($garage->slots) }}</p>
+                        </div>
+                        <p class="price">
+                            @if ($time['date'] && $time['hours'])
+                                ৳{{ \App\Support\Garage::total($garage, $time['date'], $time['hours']) }} for {{ count($time['hours']) }} {{ Str::plural('hour', count($time['hours'])) }}
+                            @else
+                                ৳{{ $garage->rent + 0 }} an hour
+                            @endif
+                        </p>
+                        <a class="button" href="{{ route('booking-details', ['garage_id' => $garage->garage_id, ...Arr::only($filters, ['date', 'from', 'to'])]) }}">Book<span class="sr-only"> garage {{ $garage->garage_id }} in {{ $garage->area }}</span></a>
+                    </li>
+                @endforeach
+            </ul>
+            {{ $garages->links() }}
+        @endif
+    </div>
 @endsection
