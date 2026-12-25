@@ -17,6 +17,7 @@
                         None uploaded.
                     @endforelse
                 </p>
+                @if ($garage->rejected_reason)<p class="notice is-error" style="margin: 0">Turned down: {{ $garage->rejected_reason }}</p>@endif
                 @unless ($garage->approved)
                     <p>Check that these documents match the garage below. Drivers cannot see it until you approve it.</p>
                     <form method="POST" action="{{ route('admin.approve', $garage->garage_id) }}">
@@ -24,7 +25,19 @@
                         <button class="button">Approve garage</button>
                     </form>
                 @endunless
+                @unless ($garage->rejected_reason)
+                    <form class="form" method="POST" action="{{ route('admin.reject', $garage->garage_id) }}">
+                        @csrf
+                        <x-field name="reason" label="{{ $garage->approved ? 'Take it off the site, because' : 'Or turn it down, because' }}" hint="The owner reads this and can fix it" maxlength="500" required />
+                        <button class="button is-danger">{{ $garage->approved ? 'Take off the site' : 'Turn down' }}</button>
+                    </form>
+                @endunless
             </section>
+        @elseif ($garage->rejected_reason)
+            <p class="notice is-error">Not on the site: {{ $garage->rejected_reason }} Save your changes below to ask for approval again.</p>
+        @endif
+        @if (session('user_type') !== 'admin' && $garage->approved)
+            <p class="notice">You can change rent, hours and features at any time. If you change the address, map pin, identity or payment details, or add photos, we check the garage again first. Drivers cannot find it until then.</p>
         @endif
         @include('partials.parking_form')
 
@@ -45,6 +58,11 @@
                 </form>
             </section>
         @endif
+
+        <section class="section" style="margin-top: 3rem">
+            <h2>Reviews</h2>
+            @include('partials.review_list')
+        </section>
 
         <section class="section" style="margin-top: 3rem">
             <h2>Delete this garage</h2>

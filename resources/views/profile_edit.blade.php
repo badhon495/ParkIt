@@ -24,7 +24,12 @@
             <button class="button">Save profile</button>
         </form>
         @if ($admin_user && $admin_user->id != session('user_id'))
-            <form class="section" style="margin-top: 3rem; justify-items: start" method="POST" action="{{ route('admin.users.delete', $admin_user->id) }}" data-confirm="Delete this user and their bookings? This cannot be undone.">
+            <form class="section" style="margin-top: 3rem; justify-items: start" method="POST" action="{{ route('admin.users.suspend', $admin_user->id) }}">
+                @csrf
+                <p>{{ $admin_user->suspended_at ? 'This person is suspended. They can only see and cancel their own bookings.' : 'A suspended person can only see and cancel their own bookings, and drivers cannot find their garages. Nothing is deleted.' }}</p>
+                <button class="button is-plain">{{ $admin_user->suspended_at ? 'Lift suspension' : 'Suspend user' }}</button>
+            </form>
+            <form class="section" style="margin-top: 3rem; justify-items: start" method="POST" action="{{ route('admin.users.delete', $admin_user->id) }}" data-confirm="Delete this user? Their documents and photos are deleted too. Paid bookings stay on record without their details. This cannot be undone.">
                 @csrf
                 <button class="button is-danger">Delete user</button>
             </form>

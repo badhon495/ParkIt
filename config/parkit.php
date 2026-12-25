@@ -23,6 +23,9 @@ return [
     // How many bookings one driver can hold without paying.
     'max_unpaid' => 3,
 
+    // ParkIt's share of each booking, in percent. Saved with the booking, so a later change leaves old ones alone.
+    'commission' => (float) env('COMMISSION_PERCENT', 10),
+
     'support_phone' => '01533024242',
 
     'payment_phone' => '01533024558',

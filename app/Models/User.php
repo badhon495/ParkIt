@@ -10,6 +10,8 @@ class User extends Authenticatable
 {
     use Notifiable;
 
+    public const SUSPENDED = 'Your account is suspended. You can still see and cancel your bookings. To ask why, call ';
+
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array

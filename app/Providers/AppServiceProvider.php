@@ -18,6 +18,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // SQLite then waits its turn. By default two visitors at once can get "database is locked".
         config(['database.connections.sqlite.transaction_mode' => 'IMMEDIATE']);
+        // Identity documents open only through the admin page. Laravel would otherwise add its own web address for them.
+        config(['filesystems.disks.local.serve' => false]);
     }
 
     public function boot(): void
@@ -32,14 +34,19 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Keyed by account as well as IP: behind a proxy every visitor can share one IP.
-        RateLimiter::for('signin', fn (Request $request) => Limit::perMinute(5)
-            ->by(Contact::phone(Contact::email(is_string($request->login) ? $request->login : '')).'|'.$request->ip())
-            ->response(fn () => back()->withInput($request->only('login'))->withErrors([
+        // The second limit stops one visitor from trying a common password on many accounts.
+        // On Render, Cloudflare puts the visitor's address in the CF-Connecting-IP header.
+        $visitor = fn (Request $request) => $request->header('CF-Connecting-IP') ?: $request->ip();
+        RateLimiter::for('signin', fn (Request $request) => array_map(
+            fn (Limit $limit) => $limit->response(fn () => back()->withInput($request->only('login'))->withErrors([
                 'login' => 'Too many attempts. Wait a minute, then try again.',
-            ])));
-
-        // On Render, Cloudflare puts the visitor's address in this header.
-        RateLimiter::for('forms', fn (Request $request) => Limit::perMinute(10)->by($request->header('CF-Connecting-IP') ?: $request->ip()));
+            ])),
+            [
+                Limit::perMinute(5)->by(Contact::phone(Contact::email(is_string($request->login) ? $request->login : '')).'|'.$request->ip()),
+                Limit::perMinute(30)->by('visitor|'.$visitor($request)),
+            ]
+        ));
+        RateLimiter::for('forms', fn (Request $request) => Limit::perMinute(10)->by($visitor($request)));
 
         // Built from APP_URL, so a forged Host header cannot redirect the link.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('app.url'), '/')

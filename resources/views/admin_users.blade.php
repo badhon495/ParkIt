@@ -19,7 +19,7 @@
                             <tr>
                                 <td data-label="ID">{{ $user->id }}</td>
                                 <td data-label="Name">{{ $user->name }}</td>
-                                <td data-label="Role">{{ ['user' => 'Driver', 'owner' => 'Garage owner', 'admin' => 'Admin'][$user->type] ?? $user->type }}</td>
+                                <td data-label="Role">{{ ['user' => 'Driver', 'owner' => 'Garage owner', 'admin' => 'Admin'][$user->type] ?? $user->type }}@if ($user->suspended_at)<br><strong>Suspended</strong>@endif</td>
                                 <td data-label="Email">{{ $user->email }}</td>
                                 <td data-label="Phone">{{ $user->phone }}</td>
                                 <td><a href="/admin/users/{{ $user->id }}/edit">Edit<span class="sr-only"> {{ $user->name }}</span></a></td>

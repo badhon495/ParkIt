@@ -92,7 +92,7 @@ The old site had no working stylesheet base: Tailwind 3 commands under Tailwind 
 3. **Admins cannot view identity documents.** They are now saved privately, but need an admin-only page to review them, and listings go live without approval.
 4. **Google sign-in only works for existing accounts.** Decide whether it should create one.
 5. **Only three areas and two divisions exist.** They are in `config/parkit.php`. Areas are not tied to a division.
-6. **Deleting a garage or driver account deletes its booking history,** including paid bookings.
+6. **Deleting a garage deletes its booking history,** including paid bookings. Nobody can do it while bookings or money are unsettled. (Deleting a driver now keeps their paid bookings.)
 
 ## Open: technical
 
@@ -226,3 +226,51 @@ Every feature was checked again. Each bug below failed a test before it was fixe
 - **Cancelling a paid booking** gives a full refund until the first hour starts. The hours are free at once, and admins see "Refund due". Sending the money through SSLCommerz is still done by hand.
 
 This settles points 1, 2 and 4 of the open list in the sixth pass.
+
+## Owner earnings and payouts (25 December 2026)
+
+- A paid booking counts as earned the day after it happens. Before that it is shown as "Paid for coming days".
+- Admins record payments to owners per garage on `/admin/payouts`. If the amount due changed after the page was opened, nothing is recorded. A mistake is undone on the booking's edit page.
+- Bookings with an unchecked high-risk payment are left out of payouts until an admin checks them.
+- Deleting a driver used to delete their paid bookings, and with them the owner's earnings. Those bookings now stay, without the driver's details.
+- A driver with a paid booking ahead must cancel it, for the refund, before deleting their account.
+- Paid bookings from before this change show as due. Record any that were already sent.
+
+## Thorough pass over the new features (25 December 2026)
+
+- One transaction ID can no longer be typed for two bookings, or changed after the owner has been paid.
+- Typing a transaction ID while the same booking is being cancelled can no longer mark it paid.
+- Admins see how many bookings need a refund or a payment check, and can list only those.
+- The Payouts page lists each booking and its transaction ID, so an admin can check the money arrived.
+- A garage holds eight photos in all. Before, every edit could add eight more.
+- A driver must release an unpaid hold before deleting their account, because a payment may be on its way.
+- Speed was measured with 20,000 garages and 200,000 bookings: every page under 0.05 seconds, Payouts 0.23 seconds (was 1.2 with everything unsent).
+
+## Security and unused code (25 December 2026)
+
+- Composer and npm report no known vulnerabilities, and no real keys or passwords were found in the git history.
+- Added a Content-Security-Policy, so an injected script does not run and no site can frame ours. It is off while `APP_DEBUG` is true.
+- Sign-in also has a limit of 30 tries a minute per visitor. The password reset form has the same limit as the other forms.
+- Turned off the web address Laravel adds by default for the private document folder.
+- A test now visits every route and fails if a private page is left open.
+
+## New features (25 December 2026)
+
+- **Drivers:** search by date and hours, a map with directions, reviews, "Book again", adding the next hour as a new booking, and a printable receipt.
+- **Owners:** a week calendar, closing days to new bookings, a weekend rent and a busy-hours rent, and earnings as a CSV file.
+- **Admins:** an overview, turning a garage down with a reason, suspending a user, deleting a review, and a log of every admin change.
+- ParkIt keeps `COMMISSION_PERCENT` of each booking, 10 by default. The amount is saved with the booking, so older bookings keep theirs.
+- The busy-hours rent counts only when it is higher than that day's rent. Friday and Saturday are the weekend. The rule is in `Garage::price()` and again in `app.js`, for the total on the booking form.
+- Closing a day, turning a garage down or suspending its owner stops new bookings. Bookings already made stand.
+- Map pictures come from OpenStreetMap's free server, which is meant for light use. A busy site needs a paid map provider.
+- Dropped from the database because nothing used them: table `usr_user`, `bookings.tranx_id`, `parking_details.start_time` and `end_time`.
+- Not built: emails for bookings, cancellations and reminders.
+
+## Last gaps closed (25 December 2026)
+
+- Deleting an owner's account also deletes their identity documents, numbers, bank details and garage photos.
+- Admins, like owners, cannot delete a garage or an owner while bookings, refunds or earnings are unsettled. A paid booking cannot be deleted at all; if the payment was not real, clear its transaction ID first.
+- When an owner changes the address, map pin, identity or payment details, or adds photos, the garage needs approval again. Rent, hours and features change at once.
+- A suspended person can sign in, but only to see and cancel their own bookings.
+- Tested on PostgreSQL with simultaneous requests: closing a day against new bookings, and several people taking the same next hour.
+

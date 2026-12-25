@@ -1,17 +1,22 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\BookingDetailsController;
+use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\EarningsController;
 use App\Http\Controllers\EditParkingController;
 use App\Http\Controllers\FindParkingController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterParkingController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SigninController;
 use App\Http\Controllers\SignupController;
 use App\Http\Controllers\VerifyEmailController;
 use App\Http\Controllers\YourParkingController;
+use App\Support\Garage;
 use Illuminate\Support\Facades\Route;
 
 // Non-numeric ids are a 404, not a database error.
@@ -29,7 +34,7 @@ Route::post('/logout', [SigninController::class, 'logout'])->name('logout');
 Route::view('/forgot-password', 'forgot_password');
 Route::post('/forgot-password', [ForgotPasswordController::class, 'sendLink'])->middleware('throttle:forms');
 Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showReset'])->name('password.reset');
-Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->name('password.update');
+Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->middleware('throttle:forms')->name('password.update');
 
 Route::get('/verify-email/{id}/{hash}', [VerifyEmailController::class, 'confirm'])->name('verification.verify');
 
@@ -58,11 +63,17 @@ Route::middleware('account')->group(function () {
     Route::post('/release/{booking_id}', [BookingDetailsController::class, 'release'])->name('booking.release');
     Route::post('/cancel/{booking_id}', [BookingDetailsController::class, 'cancel'])->name('booking.cancel');
     Route::post('/payment/{booking_id}', [PaymentController::class, 'start'])->name('payment.start');
+    Route::post('/extend/{booking_id}', [BookingDetailsController::class, 'extend'])->name('booking.extend');
+    Route::post('/review/{booking_id}', [ReviewController::class, 'store'])->name('review.store');
     Route::get('/previous-parking', [BookingDetailsController::class, 'previous'])->name('previous-parking');
 });
 
 Route::middleware('account:owner')->group(function () {
-    Route::get('/owner/dashboard', [BookingDetailsController::class, 'ownerDashboard'])->name('owner.dashboard');
+    Route::get('/owner/dashboard', [EarningsController::class, 'dashboard'])->name('owner.dashboard');
+    Route::get('/owner/earnings.csv', [EarningsController::class, 'download'])->name('owner.download');
+    Route::get('/owner/calendar', [CalendarController::class, 'show'])->name('owner.calendar');
+    Route::post('/owner/calendar/{garage_id}/close', [CalendarController::class, 'close'])->name('owner.close');
+    Route::post('/owner/calendar/{garage_id}/open', [CalendarController::class, 'open'])->name('owner.open');
     Route::get('/your-parking', [YourParkingController::class, 'index'])->name('your-parking');
     Route::view('/register-parking', 'register_parking');
     Route::post('/register-parking', [RegisterParkingController::class, 'register'])->name('register-parking');
@@ -77,20 +88,29 @@ Route::middleware('account:owner,admin')->group(function () {
 });
 
 Route::middleware('account:admin')->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'overview'])->name('overview');
+    Route::get('/log', [AdminController::class, 'log'])->name('log');
+    Route::post('/reviews/{id}/delete', [ReviewController::class, 'destroy'])->name('reviews.delete');
+
     Route::get('/bookings', [BookingDetailsController::class, 'adminBookings'])->name('bookings');
     Route::get('/bookings/{booking_id}/edit', [BookingDetailsController::class, 'adminBookingForm'])->name('bookings.form');
     Route::post('/bookings/{booking_id}/edit', [BookingDetailsController::class, 'adminEditBooking'])->name('bookings.edit');
     Route::post('/bookings/{booking_id}/delete', [BookingDetailsController::class, 'adminDeleteBooking'])->name('bookings.delete');
 
+    Route::get('/payouts', [EarningsController::class, 'adminPayouts'])->name('payouts');
+    Route::post('/payouts/{garage_id}', [EarningsController::class, 'adminPay'])->name('payouts.pay');
+
     Route::get('/users', [ProfileController::class, 'adminIndex'])->name('users');
     Route::get('/users/{id}/edit', [ProfileController::class, 'adminEdit'])->name('users.edit');
     Route::post('/users/{id}/edit', [ProfileController::class, 'adminUpdate'])->name('users.update');
+    Route::post('/users/{id}/suspend', [ProfileController::class, 'adminSuspend'])->name('users.suspend');
     Route::post('/users/{id}/delete', [ProfileController::class, 'adminDelete'])->name('users.delete');
 
     Route::get('/parking', [YourParkingController::class, 'adminIndex'])->name('parking');
     Route::post('/parking/{garage_id}/approve', [EditParkingController::class, 'approve'])->name('approve');
+    Route::post('/parking/{garage_id}/reject', [EditParkingController::class, 'reject'])->name('reject');
     Route::get('/parking/{garage_id}/{document}', [EditParkingController::class, 'document'])
-        ->whereIn('document', EditParkingController::DOCUMENTS)->name('document');
+        ->whereIn('document', Garage::DOCUMENTS)->name('document');
     Route::redirect('/edit-parking/{garage_id}', '/edit-parking/{garage_id}');
 });
 

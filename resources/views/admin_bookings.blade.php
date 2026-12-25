@@ -8,6 +8,11 @@
             <button class="button">Search</button>
             @if (request()->filled('search_id'))<a class="button is-plain" href="{{ url()->current() }}">Clear</a>@endif
         </form>
+        @if (request()->boolean('attention'))
+            <p class="notice">Only bookings with a refund due or a high-risk payment to check. <a href="/admin/bookings">Show all</a></p>
+        @elseif ($attention)
+            <p class="notice is-error"><a href="/admin/bookings?attention=1">{{ $attention }} {{ Str::plural('booking', $attention) }}</a> with a refund due or a high-risk payment to check.</p>
+        @endif
         @if ($bookings->total() === 0)
             <p class="empty">No bookings found.</p>
         @else

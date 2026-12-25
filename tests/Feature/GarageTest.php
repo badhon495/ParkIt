@@ -118,4 +118,11 @@ class GarageTest extends TestCase
         DB::table('parking_details')->update(['approved' => true]);
         $this->get("/booking-details/{$garage}")->assertOk()->assertSee('Not given');
     }
+
+    public function test_a_garage_never_has_more_than_eight_photos(): void
+    {
+        $id = $this->makeGarage($this->owner, ['images' => json_encode(array_map(fn ($n) => "uploads/garage_photos/{$n}.png", range(1, 8)))]);
+        $this->signedInAs($this->owner)->post("/edit-parking/{$id}", $this->form(['garage_photos' => [$this->photo('new.png')]]))->assertSessionHasErrors('garage_photos');
+        $this->post("/edit-parking/{$id}", $this->form(['garage_photos' => []]))->assertSessionHasNoErrors();
+    }
 }

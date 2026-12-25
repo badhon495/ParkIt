@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\RequireAccount;
 use App\Models\User;
+use App\Support\AdminLog;
 use App\Support\Booking;
 use App\Support\Contact;
+use App\Support\Garage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -57,14 +59,12 @@ class ProfileController extends Controller
         if (DB::table('bookings')->where('user_id', session('user_id'))->whereNotNull('refund_ref')->exists()) {
             return back()->with('error', 'We owe you a refund. Call '.config('parkit.support_phone').' to get it before you delete your account.');
         }
+        if (Booking::active(DB::table('bookings')->where('user_id', session('user_id')))->where('booking_date', '>=', today()->toDateString())->exists()) {
+            return back()->with('error', 'You have a booking coming up. Cancel it for a refund, or release it if you have not paid. Otherwise you can delete your account the day after it.');
+        }
 
-        $deleted = DB::transaction(function () {
-            $garages = DB::table('parking_details')->where('usr_id', session('user_id'))->lockForUpdate()->pluck('garage_id');
-
-            return ! Booking::owed($garages) && DB::table('users')->where('id', session('user_id'))->delete();
-        }, 5);
-        if (! $deleted) {
-            return back()->with('error', 'Drivers have booked upcoming hours at your garages or are owed a refund. You can delete your account once that is settled.');
+        if (! $this->deleteAccount(session('user_id'))) {
+            return back()->with('error', 'Drivers have booked upcoming hours at your garages, a refund is due, or we have not sent you all your earnings yet. You can delete your account once that is settled.');
         }
 
         $request->session()->invalidate();
@@ -76,7 +76,7 @@ class ProfileController extends Controller
     public function adminIndex(Request $request)
     {
         $users = DB::table('users')
-            ->select('id', 'name', 'type', 'email', 'phone')
+            ->select('id', 'name', 'type', 'email', 'phone', 'suspended_at')
             ->when($request->filled('search_id'), fn ($query) => $query->where('id', $this->searchedId($request->search_id)))
             ->orderByDesc('id')
             ->paginate(25)->withQueryString();
@@ -86,7 +86,7 @@ class ProfileController extends Controller
 
     public function adminEdit($id)
     {
-        $user = DB::table('users')->select('id', 'name', 'type', 'email', 'phone')->where('id', $id)->first();
+        $user = DB::table('users')->select('id', 'name', 'type', 'email', 'phone', 'suspended_at')->where('id', $id)->first();
         abort_if(! $user, 404);
 
         return view('profile_edit', ['admin_user' => $user]);
@@ -94,7 +94,8 @@ class ProfileController extends Controller
 
     public function adminUpdate(Request $request, $id)
     {
-        abort_if(DB::table('users')->where('id', $id)->doesntExist(), 404);
+        $user = DB::table('users')->find($id);
+        abort_if(! $user, 404);
         $this->tidyContact($request);
         // Changing your own role could leave the site without an admin.
         $roles = (int) $id === (int) session('user_id') ? 'admin' : 'user,owner,admin';
@@ -115,7 +116,23 @@ class ProfileController extends Controller
             RequireAccount::remember(DB::table('users')->find($id));
         }
 
+        AdminLog::add("Edited user {$id}, {$user->name}: ".AdminLog::changes($user, $data));
+
         return redirect()->route('admin.users')->with('success', 'User saved.');
+    }
+
+    /** A suspended person can only see and cancel their own bookings, and drivers cannot find their garages. Nothing is deleted, and bookings already made stay. */
+    public function adminSuspend($id)
+    {
+        if ((int) $id === (int) session('user_id')) {
+            return back()->with('error', 'You cannot suspend the account you are signed in with.');
+        }
+        $user = DB::table('users')->find($id);
+        abort_if(! $user, 404);
+        DB::table('users')->where('id', $id)->update(['suspended_at' => $user->suspended_at ? null : now()]);
+        AdminLog::add(($user->suspended_at ? 'Lifted the suspension of' : 'Suspended')." user {$id}, {$user->name}");
+
+        return redirect()->route('admin.users')->with('success', $user->suspended_at ? "{$user->name} can use the site again." : "{$user->name} is suspended.");
     }
 
     public function adminDelete($id)
@@ -123,9 +140,29 @@ class ProfileController extends Controller
         if ((int) $id === (int) session('user_id')) {
             return back()->with('error', 'You cannot delete the account you are signed in with.');
         }
-        abort_if(! DB::table('users')->where('id', $id)->delete(), 404);
+        $name = DB::table('users')->where('id', $id)->value('name');
+        abort_if($name === null, 404);
+        if (! $this->deleteAccount($id)) {
+            return back()->with('error', 'Their garages have upcoming bookings, a refund to send, or earnings they have not been sent. Settle those first. To stop new bookings now, suspend them.');
+        }
+        AdminLog::add("Deleted user {$id}, {$name}");
 
         return redirect()->route('admin.users')->with('success', 'User deleted.');
+    }
+
+    /** False when the person's garages still have bookings or money to settle. */
+    private function deleteAccount(int|string $id): bool
+    {
+        return DB::transaction(function () use ($id) {
+            $garages = DB::table('parking_details')->where('usr_id', $id)->lockForUpdate()->pluck('garage_id'); // No booking can slip in meanwhile.
+            if (Booking::owed($garages)) {
+                return false;
+            }
+            Booking::forgetDriver($id);
+            Garage::forgetOwner($id);
+
+            return (bool) DB::table('users')->where('id', $id)->delete();
+        }, 5);
     }
 
     private function tidyContact(Request $request): void

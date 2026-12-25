@@ -104,6 +104,7 @@ class CornerCaseTest extends TestCase
         $this->assertSame(1, DB::table('bookings')->count());
 
         DB::table('bookings')->where('booking_id', $id)->update(['booking_date' => today()->subDay()->toDateString()]);
+        DB::table('bookings')->update(['paid_out_at' => now()]);
         $this->post("/edit-parking/{$garage}/delete")->assertSessionHas('success');
     }
 
@@ -168,7 +169,7 @@ class CornerCaseTest extends TestCase
         $this->seed();
         $this->seed();
         $this->assertSame(1, DB::table('users')->count());
-        $this->post('/signin', ['login' => 'Boss@Example.Test', 'password' => 'long-enough'])->assertRedirect('/admin/bookings');
+        $this->post('/signin', ['login' => 'Boss@Example.Test', 'password' => 'long-enough'])->assertRedirect('/admin');
     }
 
     public function test_a_refunded_payment_cannot_be_claimed_again(): void

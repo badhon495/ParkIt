@@ -25,6 +25,13 @@ class RequireAccount
 
         self::remember($user);
 
+        // They paid for these, so they can still use or cancel them.
+        if ($user->suspended_at) {
+            return $request->routeIs('previous-parking', 'order-confirmation', 'booking.cancel')
+                ? $next($request)
+                : redirect()->route('previous-parking')->with('error', User::SUSPENDED.config('parkit.support_phone').'.');
+        }
+
         // They can still correct a mistyped address, or delete the account.
         if (User::mustConfirm($user) && ! $request->is('verify-email', 'profile', 'profile/*')) {
             return redirect('/verify-email');
@@ -34,10 +41,7 @@ class RequireAccount
             abort(403);
         }
 
-        $response = $next($request);
-        $response->headers->set('X-Frame-Options', 'DENY'); // No other site can frame the pay or delete buttons.
-
-        return $response;
+        return $next($request);
     }
 
     public static function remember(object $user): void

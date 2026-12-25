@@ -22,7 +22,10 @@
                                 <p class="muted">Garage {{ $garage->garage_id }}{{ $garage->location ? ", $garage->location" : '' }}</p>
                             </div>
                             <div class="hours">
-                                @unless ($garage->approved)<p><strong>Waiting for approval.</strong> Drivers cannot see it yet.</p>@endunless
+                                @if ($garage->rejected_reason)
+                                    <p><strong>Not on the site:</strong> {{ $garage->rejected_reason }} Edit the garage to ask again.</p>
+                                @elseif (! $garage->approved)<p><strong>Waiting for approval.</strong> Drivers cannot see it yet.</p>@endif
+                                <x-rating :rating="$ratings[$garage->garage_id] ?? null" />
                                 <p>@include('partials.features')</p>
                                 <p class="muted">Open {{ \App\Support\Hours::label($garage->slots) }}</p>
                             </div>

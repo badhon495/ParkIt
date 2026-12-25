@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\RequireAccount;
+use App\Models\User;
 use App\Support\Contact;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,9 +44,12 @@ class SigninController extends Controller
     {
         session()->regenerate();
         RequireAccount::remember($user);
+        if ($user->suspended_at) {
+            return redirect()->route('previous-parking')->with('error', User::SUSPENDED.config('parkit.support_phone').'.');
+        }
 
         return redirect()->intended(match ($user->type) {
-            'admin' => '/admin/bookings',
+            'admin' => '/admin',
             'owner' => '/owner/dashboard',
             default => '/find-parking',
         });

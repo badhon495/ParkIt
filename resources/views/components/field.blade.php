@@ -24,6 +24,8 @@
                 @endif
             @endforeach
         </select>
+    @elseif ($type === 'textarea')
+        <textarea id="{{ $key }}" name="{{ $name }}" rows="4" {{ $attributes }}>{{ $current }}</textarea>
     @else
         <input id="{{ $key }}" name="{{ $name }}" type="{{ $type }}" @if ($current !== null) value="{{ $current }}" @endif {{ $attributes }}>
     @endif

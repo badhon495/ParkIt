@@ -33,7 +33,8 @@
                                         <a href="{{ route('order-confirmation', $booking->booking_id) }}">Refund due</a>@if ($booking->trxn)<br>{{ $booking->trxn }}@endif
                                     @elseif ($booking->trxn)
                                         {{ $booking->trxn }}
-                                        @if (\App\Support\Booking::cancellable($booking))<br><a href="{{ route('order-confirmation', $booking->booking_id) }}">View or cancel<span class="sr-only"> booking {{ $booking->booking_id }}</span></a>@endif
+                                        <br><a href="{{ route('order-confirmation', $booking->booking_id) }}">{{ \App\Support\Booking::cancellable($booking) ? 'View or cancel' : (\App\Support\Booking::reviewable($booking) && ! $booking->rating ? 'Receipt and review' : 'Receipt') }}<span class="sr-only"> for booking {{ $booking->booking_id }}</span></a>
+                                        <br><a href="{{ route('booking-details', ['garage_id' => $booking->garage_id, 'again' => $booking->booking_id]) }}">Book again<span class="sr-only"> like booking {{ $booking->booking_id }}</span></a>
                                     @elseif (\App\Support\Booking::over($booking))
                                         Not paid
                                     @else

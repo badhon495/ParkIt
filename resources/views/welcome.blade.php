@@ -28,6 +28,7 @@
                             <div>
                                 <h3>{{ config("parkit.areas.$garage->area", $garage->area) }}</h3>
                                 <p>@include('partials.features')</p>
+                                <x-rating :rating="$ratings[$garage->garage_id] ?? null" />
                             </div>
                             <div>
                                 <p class="price">৳{{ $garage->rent + 0 }} an hour</p>
@@ -40,31 +41,49 @@
         </div>
     </section>
 
-    <section class="wrap page centered">
-        <h2>How booking works</h2>
-        <ol class="steps">
-            <li>Find a garage near where you are going and choose a date.</li>
-            <li>Pick the hours you need. The total updates as you choose.</li>
-            <li>Pay online within {{ config('parkit.hold_minutes') }} minutes to keep them.</li>
-        </ol>
-    </section>
-
-    <section class="wrap page centered">
-        <h2>What drivers say</h2>
-        <p class="muted">Sample reviews, written for this demo.</p>
-        <div class="reviews">
-            @foreach ([
-                ['Sakib', 'Mohakhali', 'I had a hospital visit and no idea where to leave the car. Booked two hours on my phone and drove straight in.'],
-                ['Lamia', 'Badda', 'The guard already had my plate number when I arrived. I could see the free hours before paying, so there was no phoning around.'],
-                ['Noyon', 'Adabor', 'I park my bike here on market days. The address was easy to find.'],
-            ] as [$name, $area, $text])
-                <figure>
-                    <blockquote>{{ $text }}</blockquote>
-                    <figcaption>{{ $name }}, parked in {{ $area }}</figcaption>
-                </figure>
-            @endforeach
+    <section class="how">
+        <div class="wrap">
+            <h2>How booking works</h2>
+            <ol class="steps">
+                <li>
+                    <div class="scene is-find" aria-hidden="true"><span></span><span>P</span><span></span></div>
+                    <h3>Find a garage</h3>
+                    <p>Search near where you are going and choose a date.</p>
+                </li>
+                <li>
+                    <div class="scene is-hours" aria-hidden="true">
+                        @foreach (['08', '09', '10', '11', '12', '13'] as $hour)<span>{{ $hour }}</span>@endforeach
+                    </div>
+                    <h3>Pick your hours</h3>
+                    <p>Tap the hours you need. The total updates as you choose.</p>
+                </li>
+                <li>
+                    <div class="scene is-paid" aria-hidden="true"><p>10:00–12:00 <b>৳240</b> <span>Paid</span></p></div>
+                    <h3>Pay to keep them</h3>
+                    <p>Pay online within {{ config('parkit.hold_minutes') }} minutes and the space is yours.</p>
+                </li>
+            </ol>
         </div>
     </section>
+
+    @if ($reviews->isNotEmpty())
+        <section class="said">
+            <div class="wrap">
+                <h2>What drivers say</h2>
+                <div class="reviews">
+                    @foreach ($reviews as $review)
+                        <figure>
+                            <blockquote>
+                                <span class="stars" aria-hidden="true">{{ str_repeat('★', $review->rating) }}</span><span class="sr-only">{{ $review->rating }} of 5.</span>
+                                {{ Str::limit($review->comment, 160) }}
+                            </blockquote>
+                            <figcaption><b>{{ $review->driver_name }}</b> parked in <strong>{{ config("parkit.areas.$review->area", $review->area) }}</strong></figcaption>
+                        </figure>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
 
     @unless (session('user_id'))
         <section class="hero is-closing">

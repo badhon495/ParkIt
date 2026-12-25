@@ -12,7 +12,7 @@
         @if (session('user_type') !== 'admin')
         <section class="section" style="margin-top: 3rem">
             <h2>Delete account</h2>
-            <p>{{ session('user_type') === 'owner' ? 'Your garages will no longer be shown to drivers.' : 'Your bookings will be deleted too.' }}</p>
+            <p>{{ session('user_type') === 'owner' ? 'Your garages leave the site, and we delete your documents, photos and bank details.' : 'Paid bookings stay on record for the garage owner, without your name, phone or vehicle.' }}</p>
             <form method="POST" action="{{ route('profile.delete') }}" data-confirm="Delete your account? This cannot be undone.">
                 @csrf
                 <button class="button is-danger">Delete account</button>

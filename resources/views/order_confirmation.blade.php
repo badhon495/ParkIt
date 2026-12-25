@@ -54,8 +54,33 @@
             <dt>Garage</dt><dd>{{ $booking->location ? "$booking->location, " : '' }}{{ config("parkit.areas.$booking->area", $booking->area) }}</dd>
             <dt>Date</dt><dd>{{ \Illuminate\Support\Carbon::parse($booking->booking_date)->format('D j M Y') }}</dd>
             <dt>Hours</dt><dd>{{ \App\Support\Hours::label($booking->booked_slots) }}</dd>
+            <dt>Driver</dt><dd>{{ $booking->driver_name }}, {{ $booking->driver_phone }}</dd>
+            <dt>Vehicle</dt><dd>{{ implode(', ', array_filter([$booking->vehicle_type, $booking->vehicle_model, $booking->vehicle_details])) }}</dd>
             <dt>Total</dt><dd>৳{{ $booking->total_cost + 0 }}</dd>
         </dl>
+        @if ($booking->trxn)
+            <p class="no-print" style="margin-bottom: 2rem; display: flex; flex-wrap: wrap; gap: 0.75rem">
+                <button class="button" type="button" data-print hidden>Print receipt</button>
+                @if ($directions = \App\Support\Garage::directions($booking))<a class="button is-plain" href="{{ $directions }}" target="_blank" rel="noopener">Directions</a>@endif
+            </p>
+        @endif
+        @if ($nextHour !== null)
+            <form class="no-print" method="POST" action="{{ route('booking.extend', $booking->booking_id) }}" style="margin-bottom: 2rem">
+                @csrf
+                <button class="button is-plain">Add {{ sprintf('%02d:00–%02d:00', $nextHour, ($nextHour + 1) % 24) }} for ৳{{ $nextPrice }}</button>
+                <p class="hint">The next hour is still free. It becomes a new booking that you pay for separately.</p>
+            </form>
+        @endif
+        @if (\App\Support\Booking::reviewable($booking))
+            <form class="form section no-print" method="POST" action="{{ route('review.store', $booking->booking_id) }}" style="margin-bottom: 2rem" id="review">
+                @csrf
+                <h2>{{ $review ? 'Your review' : 'Rate this garage' }}</h2>
+                <x-field name="rating" label="Rating" :value="$review?->rating" :options="[5 => '5, very good', 4 => '4, good', 3 => '3, fine', 2 => '2, poor', 1 => '1, very poor']" required />
+                <x-field name="comment" label="What should other drivers know?" type="textarea" :value="$review?->comment" maxlength="500" optional />
+                <button class="button">{{ $review ? 'Save review' : 'Send review' }}</button>
+                <p class="hint">Everyone can read it, with the driver’s name on this booking.</p>
+            </form>
+        @endif
         @if ($lost && ! $booking->refund_ref)
             @if ($booking->usr_id)
                 <a class="button" href="{{ route('booking-details', $booking->garage_id) }}">Book other hours</a>
@@ -68,7 +93,7 @@
                 <button class="button">Pay ৳{{ $booking->total_cost + 0 }}</button>
                 <p class="hint">You will pay on SSLCommerz.@if (config('services.sslcommerz.sandbox')) This is a test checkout: no real money moves.@endif</p>
             </form>
-        @elseif (! $online && ! $booking->cancelled_at)
+        @elseif (! $online && ! $booking->cancelled_at && ! $booking->paid_out_at)
             <form class="form" method="POST" action="{{ route('order-confirmation', $booking->booking_id) }}">
                 @csrf
                 <x-field name="trxn" label="Transaction ID" :value="$booking->trxn" maxlength="100" autocomplete="off" required />

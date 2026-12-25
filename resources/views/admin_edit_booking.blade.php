@@ -8,7 +8,7 @@
             @csrf
             <input type="hidden" name="seen" value="{{ $booking->updated_at }}">
             <x-field name="driver_name" label="Driver’s name" :value="$booking->driver_name" maxlength="100" required />
-            <x-field name="driver_phone" label="Driver’s phone" type="tel" :value="$booking->driver_phone" maxlength="20" required />
+            <x-field name="driver_phone" label="Driver’s phone" type="tel" :value="$booking->driver_phone" maxlength="20" optional />
             <x-field name="owner_name" label="Booked by" :value="$booking->owner_name" maxlength="100" required />
             <x-field name="owner_phone" label="Booker’s phone" type="tel" :value="$booking->owner_phone" maxlength="20" optional />
             <x-field name="vehicle_type" label="Vehicle" :value="$booking->vehicle_type" :options="config('parkit.vehicle_types')" required />
@@ -17,6 +17,10 @@
             <x-field name="trxn" label="Transaction ID" :value="$booking->trxn" maxlength="100" optional />
             @if ($booking->refund_ref)
                 <div class="choice"><label><input type="checkbox" name="refunded" value="1"> Refund sent for payment {{ $booking->refund_ref }}</label></div>
+            @endif
+            @if ($booking->paid_out_at)
+                <p>Sent to the garage owner on {{ \Illuminate\Support\Carbon::parse($booking->paid_out_at)->format('j M Y') }}, reference {{ $booking->payout_ref }}.</p>
+                <div class="choice"><label><input type="checkbox" name="not_sent" value="1"> That was a mistake: the owner has not been sent this money</label></div>
             @endif
             @if ($booking->risky)
                 <div class="choice"><label><input type="checkbox" name="checked" value="1"> I have checked this payment, which SSLCommerz marked high risk</label></div>

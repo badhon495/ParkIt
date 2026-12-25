@@ -45,7 +45,12 @@
 - **Booking Confirmation** with detailed receipts
 
 ### Dashboard & Analytics
-- **Owner Dashboard** with earnings overview
+- **Owner Dashboard**: upcoming, past and cancelled bookings, filtered by garage, with earnings by month and by garage
+- **Payouts**: an admin sends owners their earnings by bKash or bank, then records the reference. The owner sees what was sent and what is still due. ParkIt keeps `COMMISSION_PERCENT` of each booking, 10 by default
+- **Search by time**: only garages that are open and free at the date and hours you need, with the total price
+- **Map, directions and reviews** for each garage
+- **Calendar**: owners see their week and close days. They can charge more on weekends and in busy hours
+- **Admin tools**: overview, reasons for turning a garage down, suspending users, and a log of admin changes
 - **Booking History** for all user types
 - **Admin Panel** for complete system management
 - **User Management** with profile editing capabilities

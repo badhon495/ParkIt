@@ -14,8 +14,8 @@
 <body>
     @php
         $links = match (session('user_type')) {
-            'admin' => ['admin/bookings' => 'Bookings', 'admin/users' => 'Users', 'admin/parking' => 'Garages'],
-            'owner' => ['owner/dashboard' => 'Dashboard', 'your-parking' => 'Your garages', 'register-parking' => 'List a garage'],
+            'admin' => ['admin' => 'Home', 'admin/bookings' => 'Bookings', 'admin/users' => 'Users', 'admin/parking' => 'Garages', 'admin/payouts' => 'Payouts'],
+            'owner' => ['owner/dashboard' => 'Dashboard', 'owner/calendar' => 'Calendar', 'your-parking' => 'Your garages'],
             'user' => ['find-parking' => 'Find parking', 'previous-parking' => 'Your bookings'],
             default => ['find-parking' => 'Find parking', 'register-parking' => 'List a garage', 'signin' => 'Sign in'],
         };

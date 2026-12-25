@@ -33,15 +33,23 @@ if (menu) {
 // The server checks both again, so the form still works without this script.
 const booking = document.querySelector('[data-booking]');
 if (booking) {
-    const { taken, rent, today, hour } = JSON.parse(booking.dataset.booking);
+    const { taken, closed, rent, weekend, peak, peakFrom, peakTo, today, hour } = JSON.parse(booking.dataset.booking);
     const date = booking.querySelector('[name="booking_date"]');
     const hours = [...booking.querySelectorAll('[name="booking_slots[]"]')];
     const total = booking.querySelector('[data-total]');
 
+    // The same rule as Garage::price() on the server, which has the last word.
+    const price = (value) => {
+        const day = new Date(`${date.value}T00:00`).getDay();
+        const base = day === 5 || day === 6 ? weekend : rent;
+        return peakFrom !== null && value >= peakFrom && value < peakTo ? Math.max(base, peak) : base;
+    };
+
     const updateTotal = () => {
-        const count = hours.filter((input) => input.checked).length;
-        total.textContent = count
-            ? `${count} ${count === 1 ? 'hour' : 'hours'}, ৳${(count * rent).toLocaleString('en-US')}`
+        const chosen = hours.filter((input) => input.checked);
+        const sum = chosen.reduce((sum, input) => sum + price(Number(input.value)), 0);
+        total.textContent = closed.includes(date.value) ? 'The garage is closed that day' : chosen.length
+            ? `${chosen.length} ${chosen.length === 1 ? 'hour' : 'hours'}, ৳${sum.toLocaleString('en-US')}`
             : 'No hours chosen yet';
     };
 
@@ -51,7 +59,7 @@ if (booking) {
             const value = Number(input.value);
             const isTaken = takenToday.includes(value);
             const isPast = date.value === today && value < hour;
-            const isClosed = input.dataset.closed !== undefined;
+            const isClosed = input.dataset.closed !== undefined || closed.includes(date.value);
             input.disabled = isClosed || isTaken || isPast;
             if (input.disabled) input.checked = false;
             const bay = input.closest('.bay');
@@ -89,3 +97,11 @@ for (const input of document.querySelectorAll('[data-reveal]')) {
     // Hidden again on submit, so the browser never remembers it as ordinary text.
     input.form.addEventListener('submit', () => show(false));
 }
+
+for (const button of document.querySelectorAll('[data-print]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => window.print());
+}
+
+// Loaded only on pages with a map, because the library is larger than the rest of the script.
+if (document.querySelector('[data-map]')) import('./map.js');

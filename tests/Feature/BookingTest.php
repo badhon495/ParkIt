@@ -127,7 +127,7 @@ class BookingTest extends TestCase
         $before = $counts();
         $this->seed(DemoSeeder::class);
         $this->assertSame($before, $counts());
-        $this->get('/')->assertOk()->assertSee('Sample reviews');
+        $this->get('/')->assertOk()->assertSee('What drivers say');
         $this->post('/signin', ['login' => 'owner@parkit.test', 'password' => 'parkit-demo'])->assertRedirect('/owner/dashboard');
         $this->get('/owner/dashboard')->assertOk()->assertSee('DEMO');
     }
@@ -140,8 +140,8 @@ class BookingTest extends TestCase
         DB::table('parking_details')->update(['rent' => 999]);
         $owner = DB::table('parking_details')->value('usr_id');
         $this->signedInAs($owner)->get('/owner/dashboard')->assertOk()
-            ->assertViewHas('paid', fn ($sum) => (float) $sum === 200.0)
-            ->assertViewHas('unpaid', fn ($sum) => (float) $sum === 100.0);
+            ->assertViewHas('sums', fn ($sums) => (float) $sums['Paid for coming days'] === 180.0)
+            ->assertViewHas('sums', fn ($sums) => (float) $sums['Waiting for payment'] === 90.0);
     }
 
     public function test_admin_can_edit_and_delete_a_booking(): void

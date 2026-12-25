@@ -48,7 +48,7 @@ class AccountTest extends TestCase
     {
         config(['parkit.admin' => ['email' => 'boss@example.test', 'password' => 'a-real-secret']]);
         $this->seed();
-        $this->post('/signin', ['login' => 'boss@example.test', 'password' => 'a-real-secret'])->assertRedirect('/admin/bookings');
+        $this->post('/signin', ['login' => 'boss@example.test', 'password' => 'a-real-secret'])->assertRedirect('/admin');
         $this->get('/admin/bookings')->assertOk();
     }
 
